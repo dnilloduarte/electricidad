@@ -1,0 +1,2150 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Contador Eléctrico 2026</title>
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#1a6bbf">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="./icon-512.png">
+<script src="./chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg:#f0f4f8; --surface:#ffffff; --card:#ffffff; --border:#c8d8ea;
+    --accent:#1a6bbf; --accent2:#d45e00; --green:#16803c; --red:#c0392b;
+    --text:#1a2436; --muted:#5a7a99;
+    --mono:'Share Tech Mono',monospace; --sans:'Barlow',sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{font-size:16px}
+  body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh;overflow-x:hidden;width:100%}
+  body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(26,107,191,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(26,107,191,.05) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+  .app{position:relative;z-index:1;width:100%;max-width:100%;padding-bottom:80px}
+
+  /* Header */
+  header{padding:20px 16px 12px;border-bottom:1px solid var(--border);background:linear-gradient(180deg,rgba(26,107,191,.10) 0%,transparent 100%)}
+  .header-top{display:flex;justify-content:space-between;align-items:center}
+  .logo{font-family:var(--mono);color:var(--accent);font-size:11px;letter-spacing:3px;text-transform:uppercase}
+  .logo span{color:var(--muted)}
+  .current-time{font-family:var(--mono);font-size:12px;color:var(--muted)}
+  .header-title{margin-top:6px;font-size:20px;font-weight:700;letter-spacing:-.5px}
+  .header-title em{color:var(--accent);font-style:normal}
+
+  /* Nav */
+  nav{position:fixed;bottom:0;left:0;width:100%;background:rgba(255,255,255,.97);border-top:2px solid var(--border);display:flex;z-index:100;backdrop-filter:blur(10px);box-shadow:0 -2px 12px rgba(0,0,0,.08)}
+  nav button{flex:1;padding:12px 4px 10px;background:none;border:none;cursor:pointer;color:var(--muted);font-family:var(--sans);font-size:10px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;display:flex;flex-direction:column;align-items:center;gap:3px;transition:color .2s}
+  nav button.active{color:var(--accent)}
+  nav button .icon{font-size:18px}
+
+  /* Sections */
+  section{display:none;padding:16px;animation:fadeIn .25s ease}
+  section.active{display:block}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+  /* Cards */
+  .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:12px;box-shadow:0 2px 8px rgba(0,0,0,.07)}
+  .card-title{font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:12px}
+  .card-title .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-right:6px;vertical-align:middle}
+
+  /* Stats */
+  .stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+  .stat{background:var(--surface);border:2px solid var(--border);border-radius:10px;padding:14px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+  .stat-label{font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);margin-bottom:5px;font-weight:700}
+  .stat-value{font-family:var(--mono);font-size:22px;color:var(--accent);line-height:1;font-weight:700}
+  .stat-value.orange{color:var(--accent2)}
+  .stat-value.green{color:var(--green)}
+  .stat-unit{font-size:11px;color:var(--muted);margin-top:3px}
+
+  /* Forms */
+  .form-group{margin-bottom:14px}
+  label{display:block;font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+  input[type=number],input[type=time],input[type=date],select{width:100%;padding:13px 14px;background:#f8fafc;border:2px solid var(--border);border-radius:8px;color:var(--text);font-family:var(--mono);font-size:18px;outline:none;transition:border-color .2s;-webkit-appearance:none;appearance:none}
+  input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(26,107,191,.12);background:#fff}
+  input::placeholder{color:#aac0d6;font-size:14px}
+
+  .btn{width:100%;padding:15px;background:var(--accent);color:#fff;border:none;border-radius:8px;font-family:var(--sans);font-weight:700;font-size:15px;letter-spacing:1px;text-transform:uppercase;cursor:pointer;transition:all .2s;box-shadow:0 2px 8px rgba(26,107,191,.25)}
+  .btn:active{transform:translateY(1px)}
+  .btn.danger{background:var(--red);box-shadow:0 2px 8px rgba(192,57,43,.2)}
+  .btn.secondary{background:#e2eaf3;color:var(--text);box-shadow:none}
+
+  /* Progress */
+  .progress-wrap{margin:10px 0}
+  .progress-label{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:600}
+  .progress-bar{height:8px;background:#dde8f0;border-radius:4px;overflow:hidden}
+  .progress-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .6s ease}
+
+  /* Table */
+  .table-wrap{overflow-x:auto;border-radius:10px;border:1px solid var(--border)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  thead th{background:#e8f0f8;padding:11px 8px;text-align:center;font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--muted);border-bottom:2px solid var(--border)}
+  tbody tr{border-bottom:1px solid #dde8f0;transition:background .15s}
+  tbody tr:last-child{border-bottom:none}
+  tbody tr:hover{background:rgba(26,107,191,.05)}
+  tbody tr.today{background:rgba(26,107,191,.10)}
+  tbody tr.today td{color:var(--accent);font-weight:700}
+  tbody tr.prev-month td:first-child{color:var(--muted);font-style:italic}
+  td{padding:10px 8px;text-align:center;font-family:var(--mono);font-size:12px}
+  td.day-cell{font-weight:700;font-family:var(--sans);font-size:13px}
+  td.kwh{color:var(--accent);font-weight:600}
+  td.cost{color:var(--accent2);font-weight:600}
+  td.total{color:var(--green);font-weight:600}
+  .no-data{color:#aac0d6;font-size:11px}
+  tfoot td{background:#e8f0f8;font-weight:700;color:var(--text);border-top:2px solid var(--border)}
+
+  /* Chart */
+  .chart-wrap{position:relative;height:200px}
+
+  /* Toast */
+  #toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--green);color:#fff;padding:12px 24px;border-radius:24px;font-size:14px;font-weight:700;opacity:0;transition:all .3s;pointer-events:none;z-index:200;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.15)}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  #toast.error{background:var(--red)}
+
+  /* Month nav */
+  .month-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .month-nav button{background:var(--surface);border:2px solid var(--border);color:var(--text);border-radius:8px;padding:8px 16px;cursor:pointer;font-size:20px;font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.07)}
+  .month-nav button:hover{border-color:var(--accent);color:var(--accent)}
+  .month-name{font-family:var(--mono);font-size:15px;color:var(--accent);letter-spacing:2px;text-transform:uppercase;font-weight:700}
+
+  /* Tarifas */
+  .tariff-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .tariff-row{display:flex;justify-content:space-between;align-items:center;background:#f4f8fc;border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:12px}
+  .tariff-range{color:var(--muted);font-family:var(--mono);font-weight:600}
+  .tariff-price{color:var(--accent2);font-family:var(--mono);font-weight:700}
+  .tariff-row.active-tier{border:2px solid var(--accent);background:rgba(26,107,191,.08)}
+  .tariff-row.active-tier .tariff-range{color:var(--accent)}
+
+  .del-btn{background:none;border:none;color:#aac0d6;cursor:pointer;font-size:15px;padding:3px 6px;border-radius:4px}
+  .del-btn:hover{color:var(--red);background:rgba(192,57,43,.1)}
+
+  /* Resumen */
+  .summary-row{display:flex;justify-content:space-between;padding:12px 16px;border-bottom:1px solid #dde8f0;font-size:14px}
+  .summary-row:last-child{border-bottom:none}
+  .summary-row .smes{font-weight:600;color:var(--text)}
+  .summary-row .skwh{font-family:var(--mono);color:var(--accent);font-weight:700}
+  .summary-row .scost{font-family:var(--mono);color:var(--accent2);font-weight:700}
+  .summary-row.total-row{background:#e8f0f8;font-weight:700;border-radius:0 0 10px 10px}
+
+  /* Cycle badges */
+  .cycle-info{display:flex;gap:8px;margin-bottom:14px}
+  .cycle-badge{flex:1;background:#f4f8fc;border:2px solid var(--border);border-radius:8px;padding:10px;text-align:center}
+  .cycle-badge .cb-val{font-family:var(--mono);font-size:22px;color:var(--accent);font-weight:700}
+  .cycle-badge .cb-lbl{font-size:9px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-top:3px;font-weight:700}
+
+  /* Cierre de Ciclo */
+  .cierre-card{background:var(--card);border:2px solid var(--accent2);border-radius:12px;padding:16px;margin-bottom:12px;box-shadow:0 2px 12px rgba(212,94,0,.15)}
+  .cierre-card.urgente{border-color:#c0392b;box-shadow:0 2px 12px rgba(192,57,43,.2)}
+  .cierre-badge{display:inline-block;background:rgba(212,94,0,.12);color:var(--accent2);border:1px solid var(--accent2);border-radius:20px;padding:4px 14px;font-size:12px;font-weight:700;letter-spacing:1px;margin-bottom:12px}
+  .cierre-badge.urgente{background:rgba(192,57,43,.12);color:#c0392b;border-color:#c0392b}
+  .cierre-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+  .cierre-stat{background:#f8fafc;border:1px solid var(--border);border-radius:8px;padding:12px;text-align:center}
+  .cierre-stat .cv{font-family:var(--mono);font-size:22px;font-weight:700;color:var(--green)}
+  .cierre-stat .cv.orange{color:var(--accent2)}
+  .cierre-stat .cv.red{color:#c0392b}
+  .cierre-stat .cl{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-top:3px;font-weight:700}
+  .cierre-fecha{text-align:center;font-size:13px;color:var(--muted);margin-bottom:14px}
+  .cierre-fecha strong{color:var(--text);font-family:var(--mono)}
+
+  /* Importar */
+  .import-area{width:100%;min-height:100px;padding:10px;border:2px dashed var(--border);border-radius:8px;font-family:var(--mono);font-size:12px;color:var(--text);background:#f8fafc;resize:vertical}
+  .import-area:focus{outline:none;border-color:var(--accent)}
+
+
+  /* Modal selector de mes */
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:300;display:flex;align-items:flex-end;justify-content:center;animation:fadeIn .2s ease}
+  .modal-sheet{background:#fff;border-radius:20px 20px 0 0;padding:20px 16px 36px;width:100%;max-width:500px;max-height:80vh;overflow-y:auto;box-shadow:0 -4px 24px rgba(0,0,0,.15)}
+  .modal-title{font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:16px;text-align:center}
+  .modal-mes-list{display:flex;flex-direction:column;gap:8px}
+  .modal-mes-btn{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;background:#f4f8fc;border:2px solid var(--border);border-radius:10px;cursor:pointer;transition:all .15s;font-family:var(--sans)}
+  .modal-mes-btn:hover,.modal-mes-btn:active{border-color:var(--accent);background:rgba(26,107,191,.06)}
+  .modal-mes-btn .mm-nombre{font-weight:700;font-size:15px;color:var(--text)}
+  .modal-mes-btn .mm-kwh{font-family:var(--mono);color:var(--accent);font-weight:700;font-size:14px}
+  .modal-mes-btn .mm-costo{font-family:var(--mono);color:var(--accent2);font-weight:700;font-size:14px}
+  .modal-cancel{width:100%;padding:14px;background:#e2eaf3;color:var(--text);border:none;border-radius:8px;font-family:var(--sans);font-weight:700;font-size:14px;cursor:pointer;margin-top:12px}
+
+  /* Spinner */
+  .spinner{display:inline-block;width:16px;height:16px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite;vertical-align:middle;margin-right:6px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* Alerta consumo alto */
+  .alerta-alta{background:rgba(192,57,43,.08);border:2px solid #c0392b;border-radius:10px;padding:12px 14px;margin-bottom:12px;display:flex;align-items:center;gap:10px;animation:pulseRed 2s infinite}
+  @keyframes pulseRed{0%,100%{box-shadow:0 0 0 0 rgba(192,57,43,.3)}50%{box-shadow:0 0 0 6px rgba(192,57,43,0)}}
+  .alerta-alta .al-icon{font-size:24px;flex-shrink:0}
+  .alerta-alta .al-text{font-size:13px;color:#c0392b;font-weight:700;line-height:1.4}
+  .alerta-alta .al-sub{font-size:11px;color:#c0392b;opacity:.8;font-weight:400;margin-top:2px}
+
+  /* Tendencia */
+  .tend-up{color:#c0392b}
+  .tend-down{color:var(--green)}
+  .tend-flat{color:var(--muted)}
+
+  /* Comparación ciclo anterior */
+  .comp-ciclo{display:flex;align-items:center;justify-content:space-between;background:#f4f8fc;border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:10px;font-size:12px}
+  .comp-ciclo .cc-label{color:var(--muted);font-weight:600}
+  .comp-ciclo .cc-val{font-family:var(--mono);font-weight:700;font-size:14px}
+  .comp-ciclo .cc-diff{font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px}
+  .cc-diff.mejor{background:rgba(22,128,60,.12);color:var(--green)}
+  .cc-diff.peor{background:rgba(192,57,43,.12);color:#c0392b}
+  .cc-diff.igual{background:rgba(90,122,153,.12);color:var(--muted)}
+
+  /* Tramo tarifario siguiente */
+  .tramo-info{background:rgba(26,107,191,.06);border:1px solid rgba(26,107,191,.2);border-radius:8px;padding:10px 12px;font-size:12px;color:var(--text);margin-top:10px;line-height:1.7}
+  .tramo-info strong{color:var(--accent);font-family:var(--mono)}
+  .tramo-info .tramo-ok{color:var(--green);font-weight:700}
+  .tramo-info .tramo-warn{color:var(--accent2);font-weight:700}
+  .tramo-info .tramo-over{color:#c0392b;font-weight:700}
+
+  /* Barra inteligente por historial */
+  .progress-bar.hist-ok   .progress-fill{background:linear-gradient(90deg,var(--green),#22c55e)}
+  .progress-bar.hist-warn .progress-fill{background:linear-gradient(90deg,var(--accent),var(--accent2))}
+  .progress-bar.hist-over .progress-fill{background:linear-gradient(90deg,var(--accent2),#c0392b)}
+
+  /* Badge de ritmo */
+  .ritmo-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:20px;font-size:12px;font-weight:700;margin-top:6px}
+  .ritmo-ok  {background:rgba(22,128,60,.12);color:var(--green);border:1px solid rgba(22,128,60,.3)}
+  .ritmo-warn{background:rgba(212,94,0,.12);color:var(--accent2);border:1px solid rgba(212,94,0,.3)}
+  .ritmo-over{background:rgba(192,57,43,.12);color:#c0392b;border:1px solid rgba(192,57,43,.3)}
+
+  /* ── v3 ── */
+  .chart-msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:12px;font-size:12px;color:var(--muted);background:#f4f8fc;border:1px dashed var(--border);border-radius:8px}
+  .chart-note{font-size:10px;color:var(--muted);text-align:center;margin-top:6px;min-height:0}
+  .cierre-pendiente{background:rgba(192,57,43,.07);border:2px solid #c0392b;border-radius:10px;padding:12px;margin-bottom:12px;font-size:13px;line-height:1.5;color:var(--text)}
+  .row-btns{display:flex;gap:8px;margin-top:10px}
+  .row-btns .btn{padding:12px 8px;font-size:13px}
+  .month-period{text-align:center;font-family:var(--mono);font-size:11px;color:var(--muted);margin:-6px 0 14px}
+  .gap-tag{font-size:9px;color:var(--accent2);font-family:var(--sans);font-weight:700}
+  .row-tag{display:inline-block;margin-left:4px;padding:1px 5px;border-radius:8px;font-size:8px;font-weight:700;font-family:var(--sans);text-transform:uppercase;letter-spacing:.5px;vertical-align:middle}
+  .row-tag.inicio{background:rgba(26,107,191,.12);color:var(--accent)}
+  .row-tag.cierre{background:rgba(212,94,0,.15);color:var(--accent2)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+  .chip{background:#f4f8fc;border:2px solid var(--border);border-radius:20px;padding:8px 12px;font-family:var(--mono);font-size:12px;font-weight:700;color:var(--text);cursor:pointer}
+  .chip.sel{border-color:var(--accent);background:rgba(26,107,191,.10);color:var(--accent)}
+  .cierre-info{font-size:12px;line-height:1.6;color:var(--muted);background:#f8fafc;border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:12px}
+  .cierre-info.ok{color:var(--text);border-color:rgba(22,128,60,.4);background:rgba(22,128,60,.06)}
+  .cierre-info.err{color:#c0392b;border-color:rgba(192,57,43,.4);background:rgba(192,57,43,.06)}
+  .btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+  .cierre-item{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#f4f8fc;border:1px solid var(--border);border-radius:8px;margin-bottom:6px;font-family:var(--mono);font-size:13px;font-weight:700}
+  .cfg-help{font-size:11px;color:var(--muted);margin-top:4px;line-height:1.5}
+  .btn-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+  a.btn{display:block;text-align:center;text-decoration:none;padding:13px 6px;font-size:12px}
+  .btn.small{padding:11px;font-size:12px}
+  .year-name{font-family:var(--mono);font-size:15px;color:var(--accent);letter-spacing:2px;font-weight:700}
+  .resumen-nota{font-size:11px;color:var(--muted);padding:8px 16px 12px;line-height:1.7}
+
+/* ── AYUDA ── */
+.hdr-right{display:flex;align-items:center;gap:10px}
+.btn-ayuda{width:28px;height:28px;border-radius:50%;border:none;background:var(--accent2);color:#fff;font-weight:800;font-size:15px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(212,94,0,.35);padding:0}
+.btn-ayuda:active{transform:scale(.92)}
+.ayuda-sheet{background:#fff;border-radius:20px 20px 0 0;width:100%;max-width:500px;max-height:90vh;max-height:90dvh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 -4px 24px rgba(0,0,0,.15)}
+.ayuda-top{padding:16px 16px 10px;border-bottom:1px solid var(--border)}
+.ayuda-tit{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.ayuda-tit h2{font-size:17px;color:var(--text)}
+.ayuda-x{border:none;background:#e2eaf3;color:var(--accent);width:30px;height:30px;border-radius:50%;font-size:15px;font-weight:800;cursor:pointer}
+.ayuda-buscar{width:100%;padding:11px 12px;font-size:16px;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--text);font-family:var(--sans)}
+.ayuda-buscar:focus{outline:2px solid var(--accent);border-color:var(--accent)}
+.ayuda-cuerpo{padding:6px 16px 16px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.ayuda-cuerpo details{border-bottom:1px solid #e3ebf5}
+.ayuda-cuerpo summary{list-style:none;cursor:pointer;padding:13px 0;font-size:15px;font-weight:700;color:var(--accent);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ayuda-cuerpo summary::-webkit-details-marker{display:none}
+.ayuda-cuerpo summary::after{content:'▸';color:var(--accent2);transition:transform .15s}
+.ayuda-cuerpo details[open]>summary::after{transform:rotate(90deg)}
+.ayuda-txt{padding:0 0 12px;font-size:13.5px;line-height:1.55;color:var(--text)}
+.ayuda-txt p{margin-bottom:8px}
+.ayuda-txt ul,.ayuda-txt ol{margin:0 0 8px 18px}
+.ayuda-txt li{margin-bottom:5px}
+.ayuda-txt .nota{background:#fff4e8;border-left:3px solid var(--accent2);padding:6px 10px;border-radius:6px}
+.ayuda-vacio{display:none;text-align:center;padding:24px 8px;font-size:13px;color:var(--muted)}
+.ayuda-pie{padding:8px 16px 14px;border-top:1px solid var(--border);font-size:11px;color:var(--muted);text-align:center}
+</style>
+</head>
+<body>
+<div class="app">
+
+<header>
+  <div class="header-top">
+    <div class="logo"><span>//</span> GASTO <span>//</span></div>
+    <div class="hdr-right"><div class="current-time" id="clock">--:--:--</div><button class="btn-ayuda" type="button" aria-label="Ayuda" title="Ayuda (F1)" onclick="abrirAyuda()">?</button></div>
+  </div>
+  <div class="header-title">Contador <em>Eléctrico</em> 2026</div>
+</header>
+
+<!-- INICIO -->
+<section id="sec-home" class="active">
+  <div id="alerta-consumo" style="display:none" class="alerta-alta">
+    <div class="al-icon">⚠️</div>
+    <div>
+      <div class="al-text" id="alerta-texto">Consumo alto detectado</div>
+      <div class="al-sub" id="alerta-sub"></div>
+    </div>
+  </div>
+
+  <div class="stats-grid" style="margin-top:14px">
+    <div class="stat"><div class="stat-label">Lectura Actual</div><div class="stat-value" id="s-lectura">—</div><div class="stat-unit">kWh contador</div></div>
+    <div class="stat"><div class="stat-label">Consumo Hoy</div><div class="stat-value orange" id="s-hoy">—</div><div class="stat-unit">kWh</div></div>
+    <div class="stat"><div class="stat-label">Consumo Ciclo</div><div class="stat-value green" id="s-ciclo">—</div><div class="stat-unit">kWh del período</div></div>
+    <div class="stat"><div class="stat-label">Gasto Total</div><div class="stat-value orange" id="s-gasto">—</div><div class="stat-unit">$ acumulado</div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="dot"></span>Progreso del Ciclo</div>
+    <div class="cycle-info">
+      <div class="cycle-badge"><div class="cb-val" id="cb-dias">0</div><div class="cb-lbl">Días registrados</div></div>
+      <div class="cycle-badge"><div class="cb-val" id="cb-restantes">—</div><div class="cb-lbl">Días al cierre</div></div>
+      <div class="cycle-badge"><div class="cb-val" id="cb-promedio">—</div><div class="cb-lbl">kWh/día prom.</div><div id="cb-tendencia" style="font-size:16px;margin-top:2px"></div></div>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-label"><span id="prog-start">—</span><span id="prog-end">—</span></div>
+      <div class="progress-bar"><div class="progress-fill" id="prog-fill" style="width:0%"></div></div>
+    </div>
+    <div style="font-size:11px;color:var(--muted);margin-top:6px;text-align:center" id="prog-label">Sin datos aún</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="dot"></span>Consumo Diario (kWh)</div>
+    <div class="chart-wrap"><canvas id="chart-daily"></canvas></div>
+    <div class="chart-note" id="chart-daily-note"></div>
+  </div>
+
+  <!-- CIERRE DE CICLO -->
+  <div class="cierre-card" id="cierre-card" style="display:none">
+    <div class="card-title" style="color:var(--accent2)"><span class="dot" style="background:var(--accent2)"></span>Cierre de Ciclo</div>
+    <div id="cierre-badge" class="cierre-badge"></div>
+    <div id="cierre-pendiente" class="cierre-pendiente" style="display:none"></div>
+    <div id="comp-ciclo-anterior" style="display:none" class="comp-ciclo">
+      <div><div class="cc-label" id="comp-anterior-lbl">Ciclo anterior</div><div class="cc-val" id="comp-anterior-kwh">—</div></div>
+      <div style="text-align:center"><div class="cc-label">Este ciclo</div><div class="cc-val" id="comp-actual-kwh">—</div></div>
+      <div id="comp-diff" class="cc-diff igual">—</div>
+    </div>
+    <div class="cierre-grid">
+      <div class="cierre-stat"><div class="cv green" id="cierre-kwh">—</div><div class="cl">kWh consumidos</div></div>
+      <div class="cierre-stat"><div class="cv orange" id="cierre-costo">—</div><div class="cl">Costo estimado</div></div>
+      <div class="cierre-stat"><div class="cv" id="cierre-dias" style="color:var(--accent)">—</div><div class="cl">Días al cierre</div></div>
+      <div class="cierre-stat"><div class="cv orange" id="cierre-proyeccion">—</div><div class="cl">$ Proyección final</div></div>
+      <div class="cierre-stat" style="grid-column:1/-1;background:rgba(26,107,191,.07);border:2px solid var(--accent)">
+        <div style="display:flex;justify-content:space-around;align-items:center">
+          <div style="text-align:center">
+            <div class="cv" id="cierre-proy-kwh" style="color:var(--accent)">—</div>
+            <div class="cl">⚡ kWh proyectados al cierre</div>
+          </div>
+          <div style="width:1px;height:36px;background:var(--border)"></div>
+          <div style="text-align:center">
+            <div class="cv" id="cierre-proy-pesos" style="color:var(--accent2)">—</div>
+            <div class="cl">💰 Pesos proyectados al cierre</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="tramo-info" class="tramo-info" style="display:none"></div>
+    <div class="cierre-fecha">Cierre estimado: <strong id="cierre-fecha-val">—</strong></div>
+    <button class="btn" style="background:var(--accent2);box-shadow:0 2px 8px rgba(212,94,0,.3);margin-bottom:10px" onclick="registrarCierre()">📋 Registrar Cierre del Ciclo</button>
+    <button class="btn" style="background:var(--green);box-shadow:0 2px 8px rgba(22,128,60,.3)" onclick="abrirModalRecibo()">🖨️ Imprimir Recibo del Ciclo</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="dot"></span>Registrar Lectura</div>
+    <div class="form-group"><label>Fecha</label><input type="date" id="inp-fecha"></div>
+    <div class="form-group"><label>Lectura del Contador (kWh)</label><input type="number" id="inp-lectura" placeholder="ej. 30275" step="1"></div>
+    <div class="form-group"><label>Hora de Lectura</label><input type="time" id="inp-hora"></div>
+    <button class="btn" onclick="saveReading()">⚡ Guardar Lectura</button>
+  </div>
+</section>
+
+<!-- MES -->
+<section id="sec-mes">
+  <div class="month-nav">
+    <button onclick="changeCycle(-1)">‹</button>
+    <div class="month-name" id="month-title">—</div>
+    <button onclick="changeCycle(1)">›</button>
+  </div>
+  <div class="month-period" id="month-period"></div>
+  <div class="stats-grid">
+    <div class="stat"><div class="stat-label">Consumo Ciclo</div><div class="stat-value" id="m-consumo">—</div><div class="stat-unit">kWh</div></div>
+    <div class="stat"><div class="stat-label">Gasto Estimado</div><div class="stat-value orange" id="m-gasto">—</div><div class="stat-unit">pesos CUP</div></div>
+  </div>
+  <div class="card">
+    <div class="card-title"><span class="dot" style="background:var(--accent2)"></span>Predicción al Cierre del Ciclo</div>
+    <div id="mes-prediccion-wrap">
+      <div style="text-align:center;color:var(--muted);font-size:12px;padding:10px 0">Sin suficientes datos para predecir</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="dot"></span>Consumo Diario del Período</div>
+    <div class="chart-wrap"><canvas id="chart-mes"></canvas></div>
+    <div class="chart-note" id="chart-mes-note"></div>
+  </div>
+  <div class="card" style="padding:0">
+    <div style="padding:12px 14px 0"><div class="card-title"><span class="dot"></span>Registro de Lecturas</div></div>
+    <div class="table-wrap" style="border:none;border-radius:0 0 12px 12px">
+      <table>
+        <thead><tr><th>Fecha</th><th>Hora</th><th>Lectura</th><th>kWh/día</th><th>$ Día</th><th>$ Total</th><th></th></tr></thead>
+        <tbody id="table-mes"></tbody>
+        <tfoot id="table-mes-foot"></tfoot>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- RESUMEN -->
+<section id="sec-resumen">
+  <div class="card" style="padding:0">
+    <div style="padding:14px 14px 8px"><div class="card-title"><span class="dot"></span>Resumen Anual</div></div>
+    <div class="month-nav" style="padding:0 14px">
+      <button onclick="changeYear(-1)">‹</button>
+      <div class="year-name" id="res-year">—</div>
+      <button onclick="changeYear(1)">›</button>
+    </div>
+    <div id="summary-list"></div>
+    <div class="resumen-nota" id="resumen-nota"></div>
+  </div>
+  <div class="card">
+    <div class="card-title"><span class="dot"></span>Consumo por Mes (kWh)</div>
+    <div class="chart-wrap"><canvas id="chart-anual"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-title"><span class="dot"></span>Rangos Tarifarios Vigentes</div>
+    <div class="tariff-grid" id="tariff-grid"></div>
+    <div class="cfg-help" id="tariff-caption" style="text-align:center;margin-top:8px"></div>
+  </div>
+  <button class="btn" style="background:var(--green);box-shadow:0 2px 8px rgba(22,128,60,.3)" onclick="abrirModalRecibo()">🖨️ Imprimir Recibo de un Ciclo</button>
+</section>
+
+<!-- CONFIG -->
+<section id="sec-config">
+  <div class="card">
+    <div class="card-title"><span class="dot"></span>Cierre de Ciclo</div>
+    <button class="btn" style="background:var(--accent2);box-shadow:0 2px 8px rgba(212,94,0,.3);margin-bottom:14px" onclick="registrarCierre()">📋 Registrar cierre con fecha real</button>
+    <label>Cierres registrados</label>
+    <div id="cierres-list" style="margin-bottom:14px"></div>
+    <div class="form-group">
+      <label>Día habitual de cierre</label>
+      <select id="cfg-cycle-day">
+        <option value="25">Día 25</option><option value="26">Día 26</option><option value="27">Día 27</option>
+        <option value="28" selected>Día 28</option><option value="29">Día 29</option><option value="30">Día 30</option><option value="31">Día 31</option>
+      </select>
+      <div class="cfg-help">Solo sirve para estimar el próximo cierre. Los ciclos ya cerrados usan su fecha real.</div>
+    </div>
+    <div class="form-group">
+      <label>Próximo cierre (fecha manual, opcional)</label>
+      <input type="date" id="cfg-proximo">
+      <div class="cfg-help" id="cfg-proximo-info"></div>
+      <button class="btn secondary small" style="margin-top:8px" onclick="limpiarProximo()">Volver a automático</button>
+    </div>
+    <div class="form-group">
+      <label>Lectura inicial del año (kWh)</label>
+      <input type="number" id="cfg-initial" placeholder="ej. 30136">
+      <div class="cfg-help">Se usa en el Resumen para mostrar el consumo acumulado desde esa lectura.</div>
+    </div>
+    <div class="form-group">
+      <label>Alerta si el promedio sube más de (%)</label>
+      <input type="number" id="cfg-alerta" placeholder="ej. 30" min="1" step="5">
+      <div class="cfg-help">Compara el promedio kWh/día del ciclo actual con el del ciclo anterior.</div>
+    </div>
+    <button class="btn" onclick="saveConfig()">Guardar Configuración</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="dot"></span>Datos para el Recibo</div>
+    <div class="form-group">
+      <label>Nombre del cliente</label>
+      <input type="text" id="cfg-nombre" placeholder="ej. Danilo Luis Duarte Castellano">
+    </div>
+    <div class="form-group">
+      <label>NIC / Cuenta</label>
+      <input type="text" id="cfg-nic" placeholder="ej. 3001009057626">
+      <div class="cfg-help">Aparecen en el recibo estimado. Déjalos en blanco si no los quieres mostrar.</div>
+    </div>
+    <button class="btn" onclick="saveConfig()">Guardar Configuración</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="dot"></span>Respaldo y Exportar</div>
+    <div class="btn-grid">
+      <button class="btn" onclick="exportarLocal('json')">⬇️ Exportar JSON</button>
+      <button class="btn" onclick="exportarLocal('csv')">⬇️ Exportar CSV</button>
+      <button class="btn secondary" style="font-size:12px" onclick="respaldoAhora()">💾 Respaldo ahora</button>
+    </div>
+    <div class="cfg-help" id="respaldo-info"></div>
+    <div class="cfg-help">Se crea un respaldo automático cada día en este teléfono (guarda los últimos 14).</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="dot"></span>Importar datos</div>
+    <p style="font-size:12px;color:var(--muted);margin-bottom:10px;line-height:1.6">
+      Pega aquí el contenido de un archivo "Exportar JSON" (o el de la versión antigua del navegador):
+    </p>
+    <textarea class="import-area" id="import-json" placeholder='{"lecturas":[...],"cierres":[...]}'></textarea>
+    <button class="btn" onclick="importarJSON()" style="margin-top:10px">📥 Importar datos</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="dot"></span>Acerca de</div>
+    <p style="font-size:12px;color:var(--muted);line-height:1.7">
+      App de control eléctrico doméstico con datos guardados en el teléfono.<br>
+      Datos guardados en este teléfono · Sin internet requerido.
+    </p>
+    <p style="font-size:11px;color:var(--muted);margin-top:8px;font-family:var(--mono)">v3.0 · 2026 · Versión web</p>
+  </div>
+</section>
+
+</div><!-- /app -->
+
+<!-- MODAL SELECTOR MES PARA RECIBO -->
+<div id="modal-recibo" style="display:none" class="modal-overlay" onclick="cerrarModalRecibo(event)">
+  <div class="modal-sheet">
+    <div class="modal-title">🖨️ Selecciona el mes a imprimir</div>
+    <div class="modal-mes-list" id="modal-mes-list"></div>
+    <button class="modal-cancel" onclick="document.getElementById('modal-recibo').style.display='none'">Cancelar</button>
+  </div>
+</div>
+
+<!-- MODAL REGISTRAR CIERRE -->
+<div id="modal-cierre" style="display:none" class="modal-overlay" onclick="cerrarModalCierre(event)">
+  <div class="modal-sheet">
+    <div class="modal-title">📋 Registrar cierre del ciclo</div>
+    <div class="form-group">
+      <label>Fecha en que cerró</label>
+      <input type="date" id="cierre-fecha-inp" oninput="actualizarInfoCierre()">
+    </div>
+    <label>Lecturas recientes (toca una)</label>
+    <div class="chips" id="cierre-chips"></div>
+    <div class="cierre-info" id="cierre-info"></div>
+    <button class="btn" id="cierre-confirmar" onclick="confirmarCierreModal()" disabled>Registrar cierre</button>
+    <button class="modal-cancel" onclick="cerrarModalCierre()">Cancelar</button>
+  </div>
+</div>
+
+
+<!-- AYUDA -->
+<div id="modal-ayuda" style="display:none" class="modal-overlay" onclick="if(event.target===this)cerrarAyuda()">
+  <div class="ayuda-sheet">
+    <div class="ayuda-top">
+      <div class="ayuda-tit"><h2>❓ Ayuda</h2><button type="button" class="ayuda-x" aria-label="Cerrar" onclick="cerrarAyuda()">✕</button></div>
+      <input id="ayuda-buscar" class="ayuda-buscar" type="search" placeholder="Buscar en la ayuda…" autocomplete="off" autocapitalize="none" spellcheck="false" oninput="filtrarAyuda()">
+    </div>
+    <div class="ayuda-cuerpo" id="ayuda-cuerpo">
+
+      <details data-t="que es la app para que sirve contador electrico kwh">
+        <summary>¿Qué es esta app?</summary>
+        <div class="ayuda-txt">
+          <p>Sirve para llevar el control de tu consumo eléctrico. Tú anotas la lectura del contador y la app calcula cuántos kWh llevas, cuánto dinero es según las tarifas y cuánto vas a gastar al cierre del ciclo.</p>
+          <p>Funciona sin internet. Los datos se guardan en tu teléfono.</p>
+        </div>
+      </details>
+
+      <details data-t="pestanas inicio mes resumen config menu abajo">
+        <summary>Para qué sirve cada pestaña</summary>
+        <div class="ayuda-txt">
+          <ul>
+            <li><b>⚡ Inicio:</b> cómo vas en el ciclo actual y donde anotas la lectura.</li>
+            <li><b>📅 Mes:</b> el detalle de cada ciclo: lecturas, gráfico y predicción.</li>
+            <li><b>📊 Resumen:</b> el año completo, mes por mes, y las tarifas.</li>
+            <li><b>⚙️ Config:</b> cierres, datos del recibo, respaldos e importar.</li>
+          </ul>
+          <p class="nota">Ciclo = el período entre un cierre y el siguiente (el de tu factura).</p>
+        </div>
+      </details>
+
+      <details data-t="registrar lectura anotar guardar contador fecha hora">
+        <summary>Cómo anotar la lectura del contador</summary>
+        <div class="ayuda-txt">
+          <ol>
+            <li>En <b>Inicio</b>, baja hasta <b>Registrar Lectura</b>.</li>
+            <li>Revisa la fecha y la hora (salen las de hoy).</li>
+            <li>Escribe el número q marca el contador.</li>
+            <li>Toca <b>Guardar Lectura</b>.</li>
+          </ol>
+          <p class="nota">Lo ideal es anotar una lectura cada día, a la misma hora. Si saltas días, la app reparte el consumo entre ellos.</p>
+          <p>Si pones un número muy raro (muy alto o menor q el anterior), la app te avisa.</p>
+        </div>
+      </details>
+
+      <details data-t="inicio tarjetas lectura actual consumo hoy ciclo gasto total progreso alerta promedio tendencia">
+        <summary>Qué significa cada dato de Inicio</summary>
+        <div class="ayuda-txt">
+          <ul>
+            <li><b>Lectura Actual:</b> la última lectura q anotaste.</li>
+            <li><b>Consumo Hoy:</b> los kWh de hoy frente a la lectura anterior.</li>
+            <li><b>Consumo Ciclo:</b> los kWh q llevas desde el inicio del ciclo.</li>
+            <li><b>Gasto Total:</b> el dinero q llevas gastado en el ciclo, según las tarifas.</li>
+            <li><b>Progreso del Ciclo:</b> días registrados, días q faltan para el cierre y el promedio de kWh por día.</li>
+            <li><b>Aviso ⚠️:</b> sale si tu promedio diario sube más del porcentaje q configuraste, comparado con el ciclo anterior.</li>
+          </ul>
+        </div>
+      </details>
+
+      <details data-t="cierre del ciclo registrar cierre fecha real proyeccion pesos kwh proximo">
+        <summary>Cierre de ciclo</summary>
+        <div class="ayuda-txt">
+          <p>La tarjeta <b>Cierre de Ciclo</b> te muestra una proyección: cuántos kWh y cuántos pesos tendrás al llegar la fecha de cierre, si sigues consumiendo igual.</p>
+          <p><b>Para registrar el cierre real:</b></p>
+          <ol>
+            <li>Anota primero la lectura del día en q cerró el ciclo.</li>
+            <li>Toca <b>Registrar Cierre del Ciclo</b>.</li>
+            <li>Elige la fecha (o toca una de las lecturas recientes) y confirma.</li>
+          </ol>
+          <p class="nota">Esa fecha queda como cierre de un ciclo y como primera lectura del siguiente.</p>
+        </div>
+      </details>
+
+      <details data-t="mes ciclo anterior siguiente flechas prediccion tabla borrar eliminar lectura">
+        <summary>Pestaña Mes</summary>
+        <div class="ayuda-txt">
+          <ul>
+            <li>Las flechas <b>‹ ›</b> cambian de ciclo.</li>
+            <li>Arriba ves el consumo y el gasto estimado del ciclo.</li>
+            <li><b>Predicción al Cierre:</b> lo q se espera gastar al final.</li>
+            <li><b>Registro de Lecturas:</b> la tabla con kWh y pesos de cada día.</li>
+            <li>Para borrar una lectura equivocada, toca el icono de borrar al final de su fila y confirma.</li>
+          </ul>
+        </div>
+      </details>
+
+      <details data-t="resumen anual ano tarifas rangos recibo imprimir pdf">
+        <summary>Resumen anual, tarifas y recibo</summary>
+        <div class="ayuda-txt">
+          <ul>
+            <li><b>Resumen Anual:</b> consumo y gasto de cada mes. Las flechas cambian de año.</li>
+            <li><b>Rangos Tarifarios:</b> cuánto cuesta cada kWh según cuánto consumes en el ciclo.</li>
+            <li><b>Imprimir Recibo:</b> elige un ciclo y se abre un recibo estimado para imprimir o guardar.</li>
+          </ul>
+          <p class="nota">El recibo necesita al menos 2 lecturas en el ciclo. Es un estimado, no el recibo oficial.</p>
+        </div>
+      </details>
+
+      <details data-t="configuracion config dia de cierre proximo cierre lectura inicial alerta nombre nic cuenta">
+        <summary>Configuración</summary>
+        <div class="ayuda-txt">
+          <ul>
+            <li><b>Día habitual de cierre:</b> sirve solo para estimar el próximo cierre.</li>
+            <li><b>Próximo cierre (manual):</b> si sabes la fecha exacta, ponla aquí. <i>Volver a automático</i> la quita.</li>
+            <li><b>Lectura inicial del año:</b> para ver el consumo acumulado desde esa lectura.</li>
+            <li><b>Alerta (%):</b> cuánto puede subir tu promedio antes de q salga el aviso ⚠️.</li>
+            <li><b>Nombre y NIC:</b> salen en el recibo. Puedes dejarlos vacíos.</li>
+          </ul>
+          <p>Toca <b>Guardar Configuración</b> para q se apliquen.</p>
+        </div>
+      </details>
+
+      <details data-t="respaldo copia seguridad exportar json csv importar backups datos perder">
+        <summary>Respaldo, exportar e importar</summary>
+        <div class="ayuda-txt">
+          <ul>
+            <li>Cada día se crea un respaldo automático en este teléfono (guarda los últimos 14).</li>
+            <li><b>Respaldo ahora:</b> crea uno en el momento.</li>
+            <li><b>JSON / CSV:</b> descargan tus datos para guardarlos fuera del teléfono.</li>
+            <li><b>Importar datos:</b> pega el contenido de un archivo JSON exportado y toca Importar.</li>
+          </ul>
+          <p class="nota">Guarda de vez en cuando una copia (por ej. en tu grupo de Telegram) por si se borran los datos del teléfono.</p>
+        </div>
+      </details>
+
+      <details data-t="problemas comunes datos guardar importar exportar telefono">
+      <summary>Problemas comunes</summary>
+      <div class="ayuda-txt"><ul>
+        <li><b>No veo mis datos:</b> los datos viven en este teléfono, dentro del navegador. Si borraste los datos de Chrome, usa <b>Config → Importar datos</b> con tu copia JSON.</li>
+        <li><b>Quiero pasar los datos a otro teléfono:</b> en el primero, <b>Config → Exportar JSON</b>; en el otro, <b>Config → Importar datos</b>.</li>
+        <li><b>Me avisa que no se pudo guardar:</b> el navegador puede tener poco espacio. Exporta tu JSON y revisa los respaldos.</li>
+      </ul></div>
+    </details>
+
+      <div class="ayuda-vacio" id="ayuda-vacio">No encontré nada con esa palabra. Prueba con otra (ej.: lectura, cierre, recibo).</div>
+    </div>
+    <div class="ayuda-pie">Contador Eléctrico · Toca un tema para abrirlo</div>
+  </div>
+</div>
+
+<nav>
+  <button class="active" onclick="showTab('home',this)"><span class="icon">⚡</span>Inicio</button>
+  <button onclick="showTab('mes',this)"><span class="icon">📅</span>Mes</button>
+  <button onclick="showTab('resumen',this)"><span class="icon">📊</span>Resumen</button>
+  <button onclick="showTab('config',this)"><span class="icon">⚙️</span>Config</button>
+</nav>
+
+<div id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════════
+// Contador Eléctrico 2026 — v3
+// Ciclos definidos por la FECHA DE CIERRE REAL (lista de cierres de este teléfono)
+// ══════════════════════════════════════════════
+const TARIFAS = [
+  {max:100,   price:0.33,  label:'0 – 100'},
+  {max:150,   price:1.07,  label:'101 – 150'},
+  {max:200,   price:1.43,  label:'151 – 200'},
+  {max:250,   price:2.46,  label:'201 – 250'},
+  {max:300,   price:3.00,  label:'251 – 300'},
+  {max:350,   price:4.00,  label:'301 – 350'},
+  {max:400,   price:5.00,  label:'351 – 400'},
+  {max:450,   price:6.00,  label:'401 – 450'},
+  {max:500,   price:7.00,  label:'451 – 500'},
+  {max:600,   price:9.20,  label:'501 – 600'},
+  {max:700,   price:9.45,  label:'601 – 700'},
+  {max:1000,  price:9.85,  label:'701 – 1000'},
+  {max:1800,  price:10.80, label:'1001 – 1800'},
+  {max:2600,  price:11.80, label:'1801 – 2600'},
+  {max:3400,  price:12.90, label:'2601 – 3400'},
+  {max:4200,  price:13.95, label:'3401 – 4200'},
+  {max:5000,  price:15.00, label:'4201 – 5000'},
+  {max:Infinity, price:20.00, label:'Más de 5000'},
+];
+const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+
+function calcCost(kwh) {
+  if (kwh <= 0) return 0;
+  let cost=0, remaining=kwh, prev=0;
+  for (const t of TARIFAS) {
+    const limit = t.max === Infinity ? Infinity : t.max;
+    const chunk = Math.min(remaining, limit - prev);
+    if (chunk <= 0) break;
+    cost += chunk * t.price;
+    remaining -= chunk;
+    prev = limit;
+    if (remaining <= 0) break;
+  }
+  return cost;
+}
+
+const $ = id => document.getElementById(id);
+
+// ══════════════════════════════════════════════
+// FECHAS Y FORMATO
+// ══════════════════════════════════════════════
+const pad2 = n => String(n).padStart(2, '0');
+function toLocalDateStr(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+function parseD(s) { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d); }
+function diffDays(a, b) { return Math.round((parseD(b) - parseD(a)) / 86400000); }
+function addDays(s, n) { return new Date(parseD(s) + n * 86400000).toISOString().slice(0, 10); }
+function daysInMonth(y, m) { return new Date(Date.UTC(y, m, 0)).getUTCDate(); }
+function formatDate(str) { if (!str) return '—'; const [y, m, d] = str.split('-'); return `${d}/${m}/${y}`; }
+function shortDate(str) { const [, m, d] = str.split('-'); return `${d}/${m}`; }
+function kwhFmt(n) { return (Math.round(n * 10) / 10).toString(); }
+function safe(nombre, fn) { try { return fn(); } catch (e) { console.error('[' + nombre + ']', e); } }
+
+// ══════════════════════════════════════════════
+// API
+// ══════════════════════════════════════════════
+/* ===BLOQUE_LOCAL_INICIO=== */
+/* Sustituye al servidor app.py: los datos se guardan en el navegador de este teléfono. */
+const LS_BD = 'elec_bd_v3';
+const LS_RESP = 'elec_respaldos_v3';
+const LS_AUTO = 'elec_respaldo_auto_dia';
+const RE_FECHA_L = /^\d{4}-\d{2}-\d{2}$/;
+const RE_HORA_L = /^([01]\d|2[0-3]):[0-5]\d$/;
+const p2 = n => String(n).padStart(2, '0');
+const esFechaValida = s => {
+  if (typeof s !== 'string' || !RE_FECHA_L.test(s)) return false;
+  const [y, m, d] = s.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+};
+const fechaTexto = f => { const [y, m, d] = f.split('-'); return `${d}/${m}/${y}`; };
+const sumarDias = (iso, n) => { const [y, m, d] = iso.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); };
+const diasEntre = (a, b) => {
+  const [ya, ma, da] = a.split('-').map(Number), [yb, mb, db] = b.split('-').map(Number);
+  return Math.round((Date.UTC(yb, mb - 1, db) - Date.UTC(ya, ma - 1, da)) / 86400000);
+};
+const numTexto = x => String(Number(x));
+const mediana = arr => { const s = [...arr].sort((a, b) => a - b), n = s.length; return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2; };
+const ymdLocal = d => `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}`;
+const isoLocal = d => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}T${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`;
+
+/* Cierres "de fábrica": el día habitual de cada mes, solo si ya hay lectura ese día (o hasta 3 días antes). */
+function cierresHabituales(fechas, dia) {
+  if (!fechas.length) return [];
+  const primero = fechas[0], ultimo = fechas[fechas.length - 1];
+  const disponibles = new Set(fechas);
+  const [py, pm] = primero.split('-').map(Number), [uy, um] = ultimo.split('-').map(Number);
+  const diasMes = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const res = [];
+  let y = py, m = pm;
+  while (y < uy || (y === uy && m <= um)) {
+    const objetivo = `${y}-${p2(m)}-${p2(Math.min(dia, diasMes(y, m)))}`;
+    if (primero < objetivo && objetivo <= ultimo) {
+      for (let k = 0; k < 4; k++) {
+        const cand = sumarDias(objetivo, -k);
+        if (cand > primero && disponibles.has(cand)) { res.push(cand); break; }
+      }
+    }
+    m++; if (m > 12) { m = 1; y++; }
+  }
+  return [...new Set(res)].sort();
+}
+
+function bdGuardar(d) {
+  try { localStorage.setItem(LS_BD, JSON.stringify(d)); }
+  catch (e) { throw new Error('No se pudo guardar en el teléfono (¿memoria del navegador llena?)'); }
+}
+function bdCargar() {
+  let d = null;
+  try { d = JSON.parse(localStorage.getItem(LS_BD) || 'null'); } catch (e) { d = null; }
+  if (!d || typeof d !== 'object' || Array.isArray(d)) d = {};
+  d.lecturas = (d.lecturas && typeof d.lecturas === 'object' && !Array.isArray(d.lecturas)) ? d.lecturas : {};
+  d.cierres = Array.isArray(d.cierres) ? d.cierres : [];
+  d.config = Object.assign({ cycleDay: '28', initialReading: '', alertaPct: '30', proximoCierre: '', nombre: '', nic: '' },
+    (d.config && typeof d.config === 'object') ? d.config : {});
+  if (d.config.cierresSembrados !== '1') {
+    if (!d.cierres.length) {
+      let dia = parseInt(d.config.cycleDay, 10); if (!dia) dia = 28;
+      d.cierres = cierresHabituales(Object.keys(d.lecturas).sort(), dia);
+    }
+    d.config.cierresSembrados = '1';
+    bdGuardar(d);
+  }
+  return d;
+}
+function lecturasLista(d) {
+  return Object.keys(d.lecturas).sort().map(f => ({ fecha: f, lectura: d.lecturas[f].lectura, hora: d.lecturas[f].hora || '' }));
+}
+
+/* ---- Respaldos (guardados en el navegador; se conservan los últimos 14 automáticos y 10 manuales/importar) ---- */
+function respaldosLeer() {
+  try { const x = JSON.parse(localStorage.getItem(LS_RESP) || '[]'); return Array.isArray(x) ? x : []; }
+  catch (e) { return []; }
+}
+function respaldoCrear(prefijo) {
+  const ahora = new Date();
+  const sello = prefijo === 'auto' ? ymdLocal(ahora)
+    : `${ymdLocal(ahora)}_${p2(ahora.getHours())}${p2(ahora.getMinutes())}${p2(ahora.getSeconds())}`;
+  const nombre = `electricidad_${prefijo}_${sello}`;
+  let lista = respaldosLeer();
+  if (prefijo === 'auto' && lista.some(r => r.nombre === nombre)) return nombre;
+  const d = bdCargar();
+  lista = lista.filter(r => r.nombre !== nombre);
+  lista.push({ nombre, datos: { lecturas: d.lecturas, cierres: d.cierres, config: d.config } });
+  const limite = prefijo === 'auto' ? 14 : 10;
+  const grupo = lista.filter(r => r.nombre.startsWith(`electricidad_${prefijo}_`)).map(r => r.nombre).sort();
+  const sobran = grupo.slice(0, Math.max(0, grupo.length - limite));
+  lista = lista.filter(r => !sobran.includes(r.nombre));
+  try { localStorage.setItem(LS_RESP, JSON.stringify(lista)); }
+  catch (e) { throw new Error('No se pudo guardar el respaldo (memoria del navegador llena)'); }
+  return nombre;
+}
+function respaldoSiToca() {
+  const iso = ymdLocal(new Date());
+  if (localStorage.getItem(LS_AUTO) === iso) return;
+  try { respaldoCrear('auto'); localStorage.setItem(LS_AUTO, iso); }
+  catch (e) { /* un respaldo nunca debe impedir guardar */ }
+}
+
+/* ---- Configuración ---- */
+function normalizarConfig(d) {
+  const out = {};
+  if (!d || typeof d !== 'object' || Array.isArray(d)) return { out, err: 'Configuración inválida' };
+  if ('cycleDay' in d) {
+    const n = Number(d.cycleDay);
+    if (d.cycleDay === '' || d.cycleDay == null || !Number.isFinite(n)) return { out, err: 'Día de cierre inválido' };
+    const v = Math.trunc(n);
+    if (v < 1 || v > 31) return { out, err: 'El día de cierre debe estar entre 1 y 31' };
+    out.cycleDay = String(v);
+  }
+  if ('initialReading' in d) {
+    const v = d.initialReading;
+    if (v == null || v === '') out.initialReading = '';
+    else {
+      const f = Number(v);
+      if (!Number.isFinite(f) || f < 0) return { out, err: 'Lectura inicial inválida' };
+      out.initialReading = numTexto(f);
+    }
+  }
+  if ('alertaPct' in d) {
+    const v = (d.alertaPct == null || d.alertaPct === '') ? NaN : Number(d.alertaPct);
+    if (!Number.isFinite(v)) return { out, err: 'Porcentaje de alerta inválido' };
+    if (v < 1 || v > 500) return { out, err: 'El porcentaje de alerta debe estar entre 1 y 500' };
+    out.alertaPct = numTexto(v);
+  }
+  if ('proximoCierre' in d) {
+    const v = d.proximoCierre;
+    if (v == null || v === '') out.proximoCierre = '';
+    else if (esFechaValida(v)) out.proximoCierre = v;
+    else return { out, err: 'Fecha de próximo cierre inválida' };
+  }
+  if ('nombre' in d) out.nombre = String(d.nombre || '').trim().slice(0, 100);
+  if ('nic' in d) out.nic = String(d.nic || '').trim().slice(0, 40);
+  return { out, err: null };
+}
+function configLeer() {
+  const c = Object.assign({}, bdCargar().config);
+  delete c.cierresSembrados;
+  return c;
+}
+function configGuardar(body) {
+  const { out, err } = normalizarConfig(body);
+  if (err) throw new Error(err);
+  const d = bdCargar();
+  Object.assign(d.config, out);
+  bdGuardar(d);
+  return { ok: true };
+}
+
+/* ---- Lecturas ---- */
+function lecturaGuardar(data) {
+  const fecha = String(data.fecha || '').trim();
+  let hora = String(data.hora || '').trim();
+  if (!esFechaValida(fecha)) throw new Error('Fecha inválida');
+  const raw = data.lectura;
+  const lectura = (raw == null || raw === '') ? NaN : Number(raw);
+  if (!Number.isFinite(lectura) || lectura < 0) throw new Error('Lectura inválida');
+  if (!RE_HORA_L.test(hora)) hora = '';
+  respaldoSiToca();
+  const d = bdCargar();
+  const fechas = Object.keys(d.lecturas).sort();
+  const prevF = fechas.filter(f => f < fecha).pop();
+  const nxtF = fechas.find(f => f > fecha);
+  if (prevF && lectura < d.lecturas[prevF].lectura)
+    throw new Error(`Lectura menor que la anterior (${numTexto(d.lecturas[prevF].lectura)} el ${fechaTexto(prevF)})`);
+  if (nxtF && lectura > d.lecturas[nxtF].lectura)
+    throw new Error(`Lectura mayor que la siguiente (${numTexto(d.lecturas[nxtF].lectura)} el ${fechaTexto(nxtF)})`);
+  let aviso = null;
+  if (prevF) {
+    const dias = diasEntre(prevF, fecha);
+    if (dias > 0) {
+      const tasa = (lectura - d.lecturas[prevF].lectura) / dias;
+      const ult = fechas.filter(f => f <= prevF).slice(-15);
+      const tasas = [];
+      for (let i = 0; i + 1 < ult.length; i++) {
+        const a = ult[i], b = ult[i + 1], dd = diasEntre(a, b);
+        if (dd > 0) tasas.push((d.lecturas[b].lectura - d.lecturas[a].lectura) / dd);
+      }
+      if (tasas.length >= 5) {
+        const limite = Math.max(8.0, 3 * mediana(tasas));
+        if (tasa > limite)
+          aviso = `Guardada, pero son ${tasa.toFixed(1)} kWh/día, muy por encima de lo normal. Revisa que la lectura esté bien.`;
+      }
+    }
+  }
+  d.lecturas[fecha] = { lectura, hora };
+  bdGuardar(d);
+  return { ok: true, aviso };
+}
+function lecturaBorrar(fecha) {
+  if (!esFechaValida(fecha)) throw new Error('Fecha inválida');
+  respaldoSiToca();
+  const d = bdCargar();
+  if (d.cierres.includes(fecha)) throw new Error('Esa fecha es un cierre de ciclo. Quita el cierre primero (Config).');
+  delete d.lecturas[fecha];
+  bdGuardar(d);
+  return { ok: true };
+}
+
+/* ---- Cierres ---- */
+function cierreGuardar(data) {
+  const fecha = String(data.fecha || '').trim();
+  if (!esFechaValida(fecha)) throw new Error('Fecha inválida');
+  respaldoSiToca();
+  const d = bdCargar();
+  if (!d.lecturas[fecha]) throw new Error(`No hay lectura el ${fechaTexto(fecha)}. Anótala primero y luego registra el cierre.`);
+  if (!d.cierres.includes(fecha)) d.cierres.push(fecha);
+  d.cierres.sort();
+  const prox = d.config.proximoCierre || '';
+  if (prox && prox <= fecha) d.config.proximoCierre = '';
+  bdGuardar(d);
+  return { ok: true };
+}
+function cierreBorrar(fecha) {
+  if (!esFechaValida(fecha)) throw new Error('Fecha inválida');
+  respaldoSiToca();
+  const d = bdCargar();
+  d.cierres = d.cierres.filter(f => f !== fecha);
+  bdGuardar(d);
+  return { ok: true };
+}
+
+/* ---- Importar (acepta el JSON de exportar, de esta versión o de la app anterior) ---- */
+function importarLocal(data) {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('JSON inválido');
+  const lecs = ('lecturas' in data) ? data.lecturas : (('readings' in data) ? data.readings : []);
+  if (!Array.isArray(lecs)) throw new Error('El JSON no trae una lista de lecturas');
+  const validas = [];
+  for (const r of lecs) {
+    if (!r || typeof r !== 'object' || Array.isArray(r)) continue;
+    const f = ('fecha' in r) ? r.fecha : r.date;
+    const h = (('hora' in r) ? r.hora : r.time) || '';
+    const raw = ('lectura' in r) ? r.lectura : r.reading;
+    const v = (raw == null || raw === '') ? NaN : Number(raw);
+    if (esFechaValida(f) && Number.isFinite(v) && v >= 0)
+      validas.push([f, v, RE_HORA_L.test(String(h)) ? String(h) : '']);
+  }
+  respaldoSiToca();
+  try { respaldoCrear('importar'); } catch (e) { /* copia previa opcional */ }
+  const CLAVES = ['cycleDay', 'initialReading', 'alertaPct', 'proximoCierre'];
+  const cfgIn = Object.assign({}, (data.config && typeof data.config === 'object') ? data.config : {});
+  for (const k of CLAVES) if (k in data && !(k in cfgIn)) cfgIn[k] = data[k];
+  const filtrado = {};
+  for (const k of CLAVES) if (k in cfgIn) filtrado[k] = cfgIn[k];
+  const { out: cfgOk } = normalizarConfig(filtrado);
+  const d = bdCargar();
+  for (const [f, v, h] of validas) d.lecturas[f] = { lectura: v, hora: h };
+  Object.assign(d.config, cfgOk);
+  let nCierres = 0;
+  if (Array.isArray(data.cierres)) {
+    for (const f of data.cierres) {
+      if (esFechaValida(f) && d.lecturas[f]) {
+        if (!d.cierres.includes(f)) d.cierres.push(f);
+        nCierres++;
+      }
+    }
+    d.cierres.sort();
+  } else if (d.cierres.length === 0) {
+    let dia = parseInt(d.config.cycleDay, 10); if (!dia) dia = 28;
+    for (const f of cierresHabituales(Object.keys(d.lecturas).sort(), dia)) {
+      if (!d.cierres.includes(f)) d.cierres.push(f);
+      nCierres++;
+    }
+    d.cierres.sort();
+  }
+  bdGuardar(d);
+  return { ok: true, importadas: validas.length, cierres: nCierres };
+}
+
+/* ---- Exportar (mismo formato que el servidor) ---- */
+const csvCampo = v => { const s = String(v); return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+function descargar(blob, nombre) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = nombre;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+function exportarLocal(tipo) {
+  const d = bdCargar();
+  const hoy = new Date();
+  if (tipo === 'json') {
+    const cfg = Object.assign({}, d.config); delete cfg.cierresSembrados;
+    const cuerpo = JSON.stringify({
+      version: 3, exportado: isoLocal(hoy), lecturas: lecturasLista(d),
+      cierres: d.cierres.slice().sort(), config: cfg
+    }, null, 1);
+    descargar(new Blob([cuerpo], { type: 'application/json' }), `contador_${ymdLocal(hoy)}.json`);
+  } else {
+    const filas = lecturasLista(d);
+    const lineas = [['fecha', 'hora', 'lectura', 'consumo_kwh', 'dias_desde_anterior'].join(',')];
+    let prev = null;
+    for (const r of filas) {
+      let dias = '', cons = '';
+      if (prev) { dias = diasEntre(prev.fecha, r.fecha); cons = numTexto(r.lectura - prev.lectura); }
+      lineas.push([r.fecha, r.hora || '', numTexto(r.lectura), cons, dias].map(csvCampo).join(','));
+      prev = r;
+    }
+    const cuerpo = '\ufeff' + lineas.join('\r\n') + '\r\n';
+    descargar(new Blob([cuerpo], { type: 'text/csv;charset=utf-8' }), `lecturas_${ymdLocal(hoy)}.csv`);
+  }
+}
+
+/* ---- Enrutador: la página sigue llamando a las mismas "rutas", ahora resueltas aquí ---- */
+function rutaLocal(metodo, url, body) {
+  const ruta = url.split('?')[0];
+  if (metodo === 'GET' && ruta === '/api/config') return configLeer();
+  if (metodo === 'POST' && ruta === '/api/config') return configGuardar(body);
+  if (metodo === 'GET' && ruta === '/api/lecturas') return lecturasLista(bdCargar());
+  if (metodo === 'POST' && ruta === '/api/lecturas') return lecturaGuardar(body);
+  if (metodo === 'DELETE' && ruta.startsWith('/api/lecturas/')) return lecturaBorrar(decodeURIComponent(ruta.slice(14)));
+  if (metodo === 'GET' && ruta === '/api/cierres') return bdCargar().cierres.slice().sort();
+  if (metodo === 'POST' && ruta === '/api/cierres') return cierreGuardar(body);
+  if (metodo === 'DELETE' && ruta.startsWith('/api/cierres/')) return cierreBorrar(decodeURIComponent(ruta.slice(13)));
+  if (metodo === 'GET' && ruta === '/api/respaldos') return respaldosLeer().map(r => r.nombre).sort().reverse();
+  if (metodo === 'POST' && ruta === '/api/respaldo') return { ok: true, archivo: respaldoCrear('manual') };
+  if (metodo === 'POST' && ruta === '/api/importar') return importarLocal(body);
+  throw new Error('Acción no disponible en esta versión');
+}
+async function api(url, opts) {
+  const metodo = (opts && opts.method) || 'GET';
+  let body = {};
+  if (opts && typeof opts.body === 'string') { try { body = JSON.parse(opts.body) || {}; } catch (e) { body = {}; } }
+  return rutaLocal(metodo, url, body);
+}
+const apiGet = url => api(url);
+const apiPost = (url, body) => api(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+const apiDelete = url => api(url, { method: 'DELETE' });
+/* ===BLOQUE_LOCAL_FIN=== */
+
+
+// ══════════════════════════════════════════════
+// CONFIGURACIÓN Y DATOS
+// ══════════════════════════════════════════════
+let CFG = { cycleDay: 28, initialReading: '', alertaPct: 30, proximo: '', nombre: '', nic: '' };
+let DATA = null;   // { readings, cierres, cycles }
+
+async function loadConfig() {
+  const c = await apiGet('/api/config');
+  CFG.cycleDay = parseInt(c.cycleDay) || 28;
+  CFG.initialReading = c.initialReading || '';
+  CFG.alertaPct = parseFloat(c.alertaPct) || 30;
+  CFG.proximo = c.proximoCierre || '';
+  CFG.nombre = c.nombre || '';
+  CFG.nic = c.nic || '';
+}
+
+async function getData() {
+  if (DATA) return DATA;
+  const [readings, cierres] = await Promise.all([apiGet('/api/lecturas'), apiGet('/api/cierres')]);
+  DATA = { readings, cierres, cycles: buildCycles(readings, cierres) };
+  return DATA;
+}
+function invalidateCache() { DATA = null; }
+
+// ══════════════════════════════════════════════
+// CICLOS
+//   Ciclo = del cierre anterior al cierre siguiente, ambos días incluidos.
+//   El día de cierre es la última lectura del ciclo viejo y la primera del nuevo.
+//   El ciclo activo va del último cierre al próximo cierre ESTIMADO.
+// ══════════════════════════════════════════════
+function proximoCierre(lastC, firstDate) {
+  if (CFG.proximo && CFG.proximo > (lastC || firstDate)) return CFG.proximo;
+  let [y, m] = (lastC || firstDate).split('-').map(Number);
+  const dia = (yy, mm) => Math.min(CFG.cycleDay, daysInMonth(yy, mm));
+  if (!lastC) {
+    const cand = `${y}-${pad2(m)}-${pad2(dia(y, m))}`;
+    if (cand > firstDate) return cand;
+  }
+  m += 1; if (m > 12) { m = 1; y += 1; }
+  return `${y}-${pad2(m)}-${pad2(dia(y, m))}`;
+}
+
+function cycleLabel(end) { const [y, m] = end.split('-').map(Number); return MESES[m - 1] + ' ' + y; }
+
+function buildCycles(readings, cierres) {
+  if (!readings.length) return [];
+  const firstDate = readings[0].fecha;
+  const cycles = [];
+  let prev = null;
+  for (const c of [...cierres].sort()) {
+    const start = prev || firstDate;
+    if (c > start) { cycles.push({ start, end: c, closed: true }); prev = c; }
+  }
+  cycles.push({ start: prev || firstDate, end: proximoCierre(prev, firstDate), closed: false, active: true });
+  for (const c of cycles) {
+    c.label = cycleLabel(c.end);
+    c.readings = readings.filter(r => r.fecha >= c.start && (c.closed ? r.fecha <= c.end : true));
+    c.first = c.readings[0] || null;
+    c.last = c.readings[c.readings.length - 1] || null;
+    c.kwh = (c.first && c.last) ? c.last.lectura - c.first.lectura : 0;
+    c.cost = calcCost(c.kwh);
+    c.days = (c.first && c.last) ? diffDays(c.first.fecha, c.last.fecha) : 0;   // días reales entre lecturas
+  }
+  return cycles;
+}
+
+// Serie diaria para gráficas: los huecos (días sin lectura) se reparten en promedio
+function dailySeries(readings) {
+  const labels = [], values = [], est = [];
+  for (let i = 1; i < readings.length; i++) {
+    const gap = diffDays(readings[i - 1].fecha, readings[i].fecha);
+    const kwh = readings[i].lectura - readings[i - 1].lectura;
+    if (gap <= 1) { labels.push(readings[i].fecha.slice(5)); values.push(kwh); est.push(false); }
+    else {
+      const avg = Math.round(kwh / gap * 10) / 10;
+      for (let k = 1; k <= gap; k++) { labels.push(addDays(readings[i - 1].fecha, k).slice(5)); values.push(avg); est.push(true); }
+    }
+  }
+  return { labels, values, est };
+}
+
+// ══════════════════════════════════════════════
+// GUARDAR LECTURA
+// ══════════════════════════════════════════════
+async function saveReading() {
+  const fecha = $('inp-fecha').value;
+  const lectura = parseFloat($('inp-lectura').value);
+  const hora = $('inp-hora').value;
+
+  if (!fecha) { showToast('Selecciona una fecha', true); return; }
+  if (isNaN(lectura) || lectura < 0) { showToast('Ingresa una lectura válida', true); return; }
+
+  try {
+    const res = await apiPost('/api/lecturas', { fecha, lectura, hora });
+    invalidateCache();
+    if (res.aviso) showToast('⚠️ ' + res.aviso, true, 6000); else showToast('✓ Lectura guardada');
+    await renderHome();
+    await renderCurrentMonthTable();
+  } catch (e) {
+    showToast('⚠️ ' + e.message, true, 4000);
+  }
+}
+
+// ══════════════════════════════════════════════
+// RENDER HOME (ciclo activo)
+// ══════════════════════════════════════════════
+async function renderHome() {
+  const { readings: all, cycles } = await getData();
+  const cyc = cycles[cycles.length - 1];
+
+  if (!cyc) {
+    ['s-lectura', 's-hoy', 's-ciclo', 's-gasto'].forEach(id => $(id).textContent = '—');
+    $('cb-dias').textContent = '0'; $('cb-restantes').textContent = '—'; $('cb-promedio').textContent = '—';
+    $('cb-tendencia').textContent = '';
+    $('prog-label').textContent = 'Sin lecturas registradas aún';
+    $('prog-fill').style.width = '0%';
+    $('cierre-card').style.display = 'none';
+    $('alerta-consumo').style.display = 'none';
+    renderDailyChart([], [], []);
+    return;
+  }
+
+  const today = new Date();
+  const todayStr = toLocalDateStr(today);
+  const rd = cyc.readings, first = cyc.first, last = cyc.last;
+  const consumoCiclo = cyc.kwh, gastoCiclo = cyc.cost;
+  const overall = all[all.length - 1];
+
+  // Consumo de hoy: contra la lectura anterior (aunque sea del ciclo pasado)
+  let consumoHoy = '—';
+  const iHoy = all.findIndex(r => r.fecha === todayStr);
+  if (iHoy > 0) {
+    const d = diffDays(all[iHoy - 1].fecha, todayStr);
+    const k = all[iHoy].lectura - all[iHoy - 1].lectura;
+    consumoHoy = d <= 1 ? kwhFmt(k) + ' kWh' : '≈' + kwhFmt(k / d) + ' kWh';
+  }
+
+  // Días REALES (no cantidad de lecturas)
+  const totalDays = Math.max(1, diffDays(cyc.start, cyc.end));
+  const elapsedT = Math.max(0, diffDays(cyc.start, todayStr));
+  const pct = Math.max(0, Math.min(100, Math.round(elapsedT / totalDays * 100)));
+  const daysLeft = diffDays(todayStr, cyc.end);                 // < 0 = ya pasó la fecha estimada
+  const diasReales = cyc.days;
+  const promDiaNum = diasReales > 0 ? consumoCiclo / diasReales : 0;
+  const diasHastaCierre = Math.max(0, diffDays(last.fecha, cyc.end));
+  const proyeccionKwh = consumoCiclo + promDiaNum * diasHastaCierre;
+  const proyKwhRedondeado = Math.round(proyeccionKwh);
+  const proyeccionCost = calcCost(proyKwhRedondeado);
+  const prevC = (cycles.length >= 2 && cycles[cycles.length - 2].closed && cycles[cycles.length - 2].readings.length >= 2 && cycles[cycles.length - 2].kwh > 0)
+    ? cycles[cycles.length - 2] : null;
+
+  $('s-lectura').textContent = overall.lectura.toLocaleString();
+  $('s-hoy').textContent = consumoHoy;
+  $('s-ciclo').textContent = kwhFmt(consumoCiclo) + ' kWh';
+  $('s-gasto').textContent = '$' + gastoCiclo.toFixed(2);
+
+  $('cb-dias').textContent = rd.length;
+  $('cb-restantes').textContent = Math.max(0, daysLeft);
+  $('cb-promedio').textContent = diasReales > 0 ? promDiaNum.toFixed(1) : '—';
+  $('prog-fill').style.width = pct + '%';
+  $('prog-start').textContent = formatDate(cyc.start);
+  $('prog-end').textContent = formatDate(cyc.end) + ' (est.)';
+
+  // Barra + ritmo contra el ciclo anterior
+  const bar = $('prog-fill').parentElement;
+  bar.className = 'progress-bar';
+  let progHtml = daysLeft < 0 ? 'Cierre pendiente de registrar' : `${pct}% del ciclo completado`;
+  if (prevC && diasReales >= 3) {
+    const diffPct = Math.round(proyeccionKwh / prevC.kwh * 100) - 100;
+    let cls, lbl, html;
+    if (diffPct <= 0)       { cls = 'hist-ok';   lbl = 'ritmo-ok';   html = `🟢 ${Math.abs(diffPct)}% menos que el ciclo anterior`; }
+    else if (diffPct <= 15) { cls = 'hist-warn'; lbl = 'ritmo-warn'; html = `🟡 ${diffPct}% más que el ciclo anterior`; }
+    else                    { cls = 'hist-over'; lbl = 'ritmo-over'; html = `🔴 ${diffPct}% más que el ciclo anterior`; }
+    bar.className = 'progress-bar ' + cls;
+    progHtml += ` &nbsp;<span class="ritmo-badge ${lbl}">${html}</span>`;
+  }
+  $('prog-label').innerHTML = progHtml;
+
+  // Gráfica diaria
+  safe('grafica-diaria', () => {
+    const s = dailySeries(rd);
+    renderDailyChart(s.labels, s.values, s.est);
+  });
+
+  // ── Tarjeta Cierre de Ciclo ──
+  safe('cierre', () => {
+    const urgente = daysLeft <= 2;
+    const card = $('cierre-card');
+    card.style.display = 'block';
+    card.className = 'cierre-card' + (urgente ? ' urgente' : '');
+    const badge = $('cierre-badge');
+    badge.className = 'cierre-badge' + (urgente ? ' urgente' : '');
+    badge.textContent = daysLeft < 0 ? '⚠️ CIERRE PENDIENTE' : daysLeft === 0 ? '¡HOY ES EL CIERRE!' : daysLeft === 1 ? '¡MAÑANA ES EL CIERRE!' : `¡${daysLeft} DÍAS PARA CERRAR!`;
+    $('cierre-kwh').textContent = kwhFmt(consumoCiclo) + ' kWh';
+    $('cierre-costo').textContent = '$' + gastoCiclo.toFixed(2);
+    $('cierre-dias').textContent = Math.max(0, daysLeft);
+    $('cierre-dias').className = 'cv' + (urgente ? ' red' : '');
+    $('cierre-proyeccion').textContent = '$' + proyeccionCost.toFixed(2);
+    $('cierre-fecha-val').textContent = formatDate(cyc.end) + ' (estimado)';
+    $('cierre-proy-kwh').textContent = proyKwhRedondeado + ' kWh';
+    $('cierre-proy-pesos').textContent = '$' + proyeccionCost.toFixed(2);
+
+    const pend = $('cierre-pendiente');
+    if (daysLeft < 0) {
+      const hayLectura = all.some(r => r.fecha === cyc.end);
+      pend.style.display = 'block';
+      pend.innerHTML = `<div><strong>Ya pasó la fecha estimada de cierre (${formatDate(cyc.end)}).</strong> Registra el cierre real para abrir el ciclo nuevo.</div>
+        <div class="row-btns">${hayLectura ? `<button class="btn" onclick="confirmarCierre('${cyc.end}')">Cerró el ${shortDate(cyc.end)}</button>` : ''}
+        <button class="btn secondary" onclick="registrarCierre()">Otra fecha…</button></div>`;
+    } else {
+      pend.style.display = 'none';
+      pend.innerHTML = '';
+    }
+  });
+
+  // ── Alerta: promedio vs ciclo anterior (solo relativa) ──
+  safe('alerta', () => {
+    const div = $('alerta-consumo');
+    div.style.display = 'none';
+    if (!prevC || prevC.days <= 0 || diasReales < 5) return;
+    const prevProm = prevC.kwh / prevC.days;
+    if (promDiaNum > prevProm * (1 + CFG.alertaPct / 100) && promDiaNum - prevProm >= 0.5) {
+      div.style.display = 'flex';
+      $('alerta-texto').textContent = `⚡ Promedio ${promDiaNum.toFixed(1)} kWh/día — ${Math.round((promDiaNum / prevProm - 1) * 100)}% sobre el ciclo anterior`;
+      $('alerta-sub').textContent = `Ciclo anterior: ${prevProm.toFixed(1)} kWh/día · Proyección: ${proyKwhRedondeado} kWh · $${proyeccionCost.toFixed(2)}`;
+    }
+  });
+
+  // ── Comparación con el ciclo anterior EN EL MISMO PUNTO del ciclo ──
+  safe('comparacion', () => {
+    const comp = $('comp-ciclo-anterior');
+    comp.style.display = 'none';
+    if (!prevC || diasReales < 1) return;
+    const objetivo = addDays(prevC.first.fecha, diasReales);
+    const hasta = prevC.readings.filter(r => r.fecha <= objetivo);
+    const pr = hasta[hasta.length - 1];
+    const kwhPrev = pr.lectura - prevC.first.lectura;
+    const diff = consumoCiclo - kwhPrev, abs = Math.abs(diff);
+    const cls = diff < -2 ? 'mejor' : diff > 2 ? 'peor' : 'igual';
+    comp.style.display = 'flex';
+    $('comp-anterior-lbl').textContent = `Ciclo ant. (día ${diasReales})`;
+    $('comp-anterior-kwh').textContent = kwhFmt(kwhPrev) + ' kWh';
+    $('comp-actual-kwh').textContent = kwhFmt(consumoCiclo) + ' kWh';
+    const el = $('comp-diff');
+    el.textContent = diff < -2 ? `↓ ${kwhFmt(abs)} kWh menos` : diff > 2 ? `↑ ${kwhFmt(abs)} kWh más` : '→ Similar';
+    el.className = 'cc-diff ' + cls;
+  });
+
+  // ── Tendencia: últimos 3 intervalos, en kWh por día real ──
+  safe('tendencia', () => {
+    const el = $('cb-tendencia');
+    el.textContent = ''; el.className = '';
+    const rates = [];
+    for (let i = Math.max(1, all.length - 3); i < all.length; i++) {
+      const d = diffDays(all[i - 1].fecha, all[i].fecha);
+      if (d > 0) rates.push((all[i].lectura - all[i - 1].lectura) / d);
+    }
+    if (rates.length < 3) return;
+    const a1 = rates[2], a2 = (rates[0] + rates[1]) / 2;
+    if (a1 > a2 + 0.5) { el.textContent = '↑'; el.className = 'tend-up'; }
+    else if (a1 < a2 - 0.5) { el.textContent = '↓'; el.className = 'tend-down'; }
+    else { el.textContent = '→'; el.className = 'tend-flat'; }
+  });
+
+  // ── Tramo tarifario proyectado ──
+  safe('tramo', () => {
+    const div = $('tramo-info');
+    let tramo = null;
+    for (const t of TARIFAS) { if (proyKwhRedondeado <= t.max) { tramo = t; break; } }
+    if (!tramo) { div.style.display = 'none'; return; }
+    const sig = TARIFAS[TARIFAS.indexOf(tramo) + 1];
+    const faltan = tramo.max === Infinity ? 0 : tramo.max - proyKwhRedondeado;
+    let html = `📊 Tramo proyectado: <strong>${tramo.label} kWh</strong> · <span class="tramo-warn">$${tramo.price.toFixed(2)}/kWh</span>`;
+    if (sig && faltan > 0) {
+      const cls = faltan <= 10 ? 'tramo-over' : faltan <= 30 ? 'tramo-warn' : 'tramo-ok';
+      html += `<br>⬆️ Próximo tramo (<strong>${sig.label} kWh</strong> · $${sig.price.toFixed(2)}/kWh) en <span class="${cls}">${faltan} kWh</span>`;
+    } else if (tramo.max === Infinity) {
+      html += `<br><span class="tramo-over">⚠️ Estás en el tramo más alto ($${tramo.price.toFixed(2)}/kWh)</span>`;
+    }
+    div.innerHTML = html;
+    div.style.display = 'block';
+  });
+}
+
+// ══════════════════════════════════════════════
+// CIERRE DE CICLO (fecha real)
+// ══════════════════════════════════════════════
+async function registrarCierre() {
+  const { readings, cycles } = await getData();
+  const active = cycles[cycles.length - 1];
+  if (!active) { showToast('Primero registra alguna lectura', true); return; }
+  const todayStr = toLocalDateStr(new Date());
+  const fechas = new Set(readings.map(r => r.fecha));
+  let def = todayStr >= active.end ? active.end : todayStr;
+  if (!fechas.has(def)) def = readings[readings.length - 1].fecha;
+  $('cierre-fecha-inp').value = def;
+
+  const chips = $('cierre-chips');
+  chips.innerHTML = '';
+  readings.slice(-6).reverse().forEach(r => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip';
+    b.dataset.f = r.fecha;
+    b.textContent = `${shortDate(r.fecha)} · ${r.lectura.toLocaleString()}`;
+    b.onclick = () => { $('cierre-fecha-inp').value = r.fecha; actualizarInfoCierre(); };
+    chips.appendChild(b);
+  });
+  actualizarInfoCierre();
+  $('modal-cierre').style.display = 'flex';
+}
+
+function actualizarInfoCierre() {
+  const inp = $('cierre-fecha-inp').value;
+  const info = $('cierre-info'), btn = $('cierre-confirmar');
+  const d = DATA;
+  btn.disabled = true;
+  info.className = 'cierre-info';
+  document.querySelectorAll('#cierre-chips .chip').forEach(ch => ch.classList.toggle('sel', ch.dataset.f === inp));
+  if (!d) return;
+  if (!inp) { info.textContent = 'Elige la fecha en que cerró el ciclo.'; return; }
+  const rd = d.readings.find(r => r.fecha === inp);
+  if (!rd) {
+    info.className += ' err';
+    info.textContent = `No hay lectura el ${formatDate(inp)}. Anótala primero en "Registrar Lectura" y vuelve aquí.`;
+    return;
+  }
+  if (d.cierres.includes(inp)) { info.className += ' err'; info.textContent = 'Esa fecha ya está registrada como cierre.'; return; }
+  const previos = d.cierres.filter(c => c < inp).sort();
+  const start = previos.length ? previos[previos.length - 1] : d.readings[0].fecha;
+  if (inp <= start) { info.className += ' err'; info.textContent = `La fecha debe ser posterior al inicio del ciclo (${formatDate(start)}).`; return; }
+  const ini = d.readings.find(r => r.fecha === start);
+  const kwh = rd.lectura - ini.lectura;
+  const divide = d.cierres.some(c => c > inp) ? ' Esta fecha divide un ciclo que ya estaba cerrado.' : '';
+  info.className += ' ok';
+  info.innerHTML = `Ciclo ${formatDate(start)} → ${formatDate(inp)}: <strong>${kwhFmt(kwh)} kWh · $${calcCost(kwh).toFixed(2)}</strong>. El ${formatDate(inp)} queda también como primera lectura del ciclo siguiente.${divide}`;
+  btn.disabled = false;
+}
+
+function cerrarModalCierre(e) {
+  if (!e || e.target.id === 'modal-cierre') $('modal-cierre').style.display = 'none';
+}
+
+async function confirmarCierreModal() {
+  const f = $('cierre-fecha-inp').value;
+  if (!f) return;
+  await guardarCierre(f);
+}
+
+async function confirmarCierre(f) { await guardarCierre(f); }
+
+async function guardarCierre(fecha) {
+  try {
+    await apiPost('/api/cierres', { fecha });
+    invalidateCache();
+    viewIdx = null;
+    $('modal-cierre').style.display = 'none';
+    showToast('✓ Cierre registrado: ' + formatDate(fecha));
+    await renderHome();
+    await renderCurrentMonthTable();
+    if ($('sec-config').classList.contains('active')) await renderConfigExtras();
+  } catch (e) {
+    showToast('⚠️ ' + e.message, true, 4000);
+  }
+}
+
+async function deleteCierre(fecha) {
+  if (!confirm(`¿Quitar el cierre del ${formatDate(fecha)}?\nLos dos ciclos que separa se unen en uno.`)) return;
+  try {
+    await apiDelete('/api/cierres/' + fecha);
+    invalidateCache();
+    viewIdx = null;
+    showToast('Cierre quitado');
+    await renderConfigExtras();
+    await renderHome();
+  } catch (e) {
+    showToast('⚠️ ' + e.message, true);
+  }
+}
+
+// ══════════════════════════════════════════════
+// RECIBO
+// ══════════════════════════════════════════════
+function cerrarModalRecibo(e) {
+  if (e.target.id === 'modal-recibo') $('modal-recibo').style.display = 'none';
+}
+
+async function abrirModalRecibo() {
+  const { cycles } = await getData();
+  const lista = $('modal-mes-list');
+  lista.innerHTML = '';
+  let encontrados = 0;
+  for (const cyc of [...cycles].reverse()) {
+    if (cyc.readings.length < 2) continue;
+    const btn = document.createElement('button');
+    btn.className = 'modal-mes-btn';
+    btn.innerHTML = `
+      <span class="mm-nombre">${cyc.label}${cyc.closed ? '' : ' <small style="color:var(--muted);font-weight:600">(en curso)</small>'}<br><small style="color:var(--muted);font-weight:600;font-family:var(--mono)">${shortDate(cyc.start)} → ${shortDate(cyc.closed ? cyc.end : cyc.last.fecha)}</small></span>
+      <span class="mm-kwh">${kwhFmt(cyc.kwh)} kWh</span>
+      <span class="mm-costo">$${cyc.cost.toFixed(2)}</span>`;
+    btn.onclick = () => { $('modal-recibo').style.display = 'none'; imprimirRecibo(cyc); };
+    lista.appendChild(btn);
+    encontrados++;
+  }
+  if (encontrados === 0) {
+    lista.innerHTML = '<div style="text-align:center;color:var(--muted);padding:20px;font-size:13px">No hay ciclos con datos suficientes para imprimir</div>';
+  }
+  $('modal-recibo').style.display = 'flex';
+}
+
+async function imprimirRecibo(cycArg) {
+  const { cycles } = await getData();
+  const cyc = cycArg || cycles[cycles.length - 1];
+  if (!cyc || cyc.readings.length < 2) {
+    showToast('Se necesitan al menos 2 lecturas para el recibo', true);
+    return;
+  }
+  const today = new Date();
+  const [year, month] = cyc.end.split('-').map(Number);
+  const start = cyc.start;
+  const end = cyc.closed ? cyc.end : cyc.last.fecha;
+  const first = cyc.first, last = cyc.last;
+  const consumoTotal = cyc.kwh;
+  const costoTotal = cyc.cost;
+
+  // Desglose por tramos
+  let desglose = '';
+  let remaining = consumoTotal, prev = 0, filaNum = 0;
+  for (const t of TARIFAS) {
+    const limit = t.max === Infinity ? Infinity : t.max;
+    const chunk = Math.min(remaining, limit - prev);
+    if (chunk <= 0) break;
+    const subtotal = chunk * t.price;
+    filaNum++;
+    desglose += `
+      <tr style="background:${filaNum%2===0?'#f8fafc':'#fff'}">
+        <td style="padding:8px 12px;border-bottom:1px solid #e0eaf4">${t.label} kWh</td>
+        <td style="padding:8px 12px;border-bottom:1px solid #e0eaf4;text-align:center">${chunk.toFixed(0)} kWh</td>
+        <td style="padding:8px 12px;border-bottom:1px solid #e0eaf4;text-align:right">$${t.price.toFixed(2)}/kWh</td>
+        <td style="padding:8px 12px;border-bottom:1px solid #e0eaf4;text-align:right;font-weight:600">$${subtotal.toFixed(2)}</td>
+      </tr>`;
+    remaining -= chunk;
+    prev = limit;
+    if (remaining <= 0) break;
+  }
+
+  const fechaEmision = today.toLocaleDateString('es-CU', {day:'2-digit', month:'long', year:'numeric'});
+  const nombreCliente = CFG.nombre || 'Cliente';
+  const nicCliente = CFG.nic || '—';
+  const estadoCiclo = cyc.closed ? '' : '<div style="font-size:11px;margin-top:4px;opacity:.85">⚠️ Ciclo aún en curso — datos hasta la última lectura</div>';
+
+  const html = `<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Recibo Eléctrico — ${MESES[month-1]} ${year}</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:Arial,sans-serif;background:#f0f4f8;padding:20px;color:#1a2436}
+  .recibo{max-width:700px;margin:0 auto;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,.12)}
+
+  /* Encabezado */
+  .header{background:linear-gradient(135deg,#1a3a6b 0%,#1a6bbf 100%);color:#fff;padding:24px 28px}
+  .header-top{display:flex;justify-content:space-between;align-items:flex-start}
+  .empresa-nombre{font-size:22px;font-weight:700;letter-spacing:.5px}
+  .empresa-sub{font-size:13px;opacity:.8;margin-top:3px}
+  .recibo-titulo{text-align:right}
+  .recibo-titulo h2{font-size:16px;font-weight:700;letter-spacing:2px;text-transform:uppercase;opacity:.9}
+  .recibo-titulo .num{font-size:12px;opacity:.7;margin-top:4px;font-family:monospace}
+  .header-divider{border:none;border-top:1px solid rgba(255,255,255,.2);margin:16px 0}
+  .header-bottom{display:flex;justify-content:space-between;font-size:12px;opacity:.85}
+
+  /* Cliente */
+  .cliente{background:#e8f0f8;padding:16px 28px;display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #c8d8ea}
+  .cliente-info .label{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#5a7a99;font-weight:700}
+  .cliente-info .valor{font-size:15px;font-weight:700;color:#1a2436;margin-top:2px}
+  .nic-box{text-align:right}
+  .nic-box .label{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#5a7a99;font-weight:700}
+  .nic-box .valor{font-family:monospace;font-size:14px;font-weight:700;color:#1a6bbf;margin-top:2px}
+
+  /* Lecturas */
+  .lecturas{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0;border-bottom:1px solid #e0eaf4}
+  .lectura-box{padding:16px 20px;text-align:center;border-right:1px solid #e0eaf4}
+  .lectura-box:last-child{border-right:none}
+  .lectura-box .lb-label{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#5a7a99;font-weight:700;margin-bottom:6px}
+  .lectura-box .lb-val{font-family:monospace;font-size:20px;font-weight:700;color:#1a6bbf}
+  .lectura-box .lb-val.green{color:#16803c}
+  .lectura-box .lb-sub{font-size:11px;color:#5a7a99;margin-top:3px}
+
+  /* Tabla desglose */
+  .desglose{padding:20px 28px}
+  .desglose h3{font-size:12px;text-transform:uppercase;letter-spacing:2px;color:#5a7a99;font-weight:700;margin-bottom:12px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  thead th{background:#1a6bbf;color:#fff;padding:10px 12px;text-align:left;font-size:11px;letter-spacing:1px;text-transform:uppercase}
+  thead th:not(:first-child){text-align:right}
+
+  /* Total */
+  .total-box{margin:0 28px 20px;background:linear-gradient(135deg,#1a3a6b,#1a6bbf);border-radius:10px;padding:20px 24px;display:flex;justify-content:space-between;align-items:center;color:#fff}
+  .total-box .tl{font-size:13px;opacity:.85;font-weight:600;text-transform:uppercase;letter-spacing:1px}
+  .total-box .tv{font-family:monospace;font-size:32px;font-weight:700}
+
+  /* Pie */
+  .footer{background:#f0f4f8;padding:14px 28px;text-align:center;font-size:11px;color:#5a7a99;border-top:1px solid #c8d8ea}
+
+  /* Botón imprimir */
+  .print-btn{display:block;width:calc(100% - 56px);margin:0 28px 20px;padding:14px;background:#16803c;color:#fff;border:none;border-radius:8px;font-size:15px;font-weight:700;letter-spacing:1px;text-transform:uppercase;cursor:pointer}
+  @media print{
+    body{background:#fff;padding:0}
+    .recibo{box-shadow:none;border-radius:0}
+    .print-btn{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="recibo">
+  <div class="header">
+    <div class="header-top">
+      <div>
+        <div class="empresa-nombre">⚡ Recibo Estimado</div>
+        <div class="empresa-sub">Control eléctrico personal · No es un documento oficial</div>
+      </div>
+      <div class="recibo-titulo">
+        <h2>${cyc.closed ? 'Ciclo Cerrado' : 'Ciclo en Curso'}</h2>
+        <div class="num">${MESES[month-1]} ${year}</div>
+      </div>
+    </div>
+    <hr class="header-divider">
+    <div class="header-bottom">
+      <span>Período: ${formatDate(start)} — ${formatDate(end)}${cyc.closed ? '' : ' (parcial)'}</span>
+      <span>Emisión: ${fechaEmision}</span>
+    </div>
+    ${estadoCiclo}
+  </div>
+
+  <div class="cliente">
+    <div class="cliente-info">
+      <div class="label">Cliente</div>
+      <div class="valor">${nombreCliente}</div>
+    </div>
+    <div class="nic-box">
+      <div class="label">NIC / Cuenta</div>
+      <div class="valor">${nicCliente}</div>
+    </div>
+  </div>
+
+  <div class="lecturas">
+    <div class="lectura-box">
+      <div class="lb-label">Lectura Anterior</div>
+      <div class="lb-val">${first.lectura.toLocaleString()}</div>
+      <div class="lb-sub">${formatDate(first.fecha)}</div>
+    </div>
+    <div class="lectura-box">
+      <div class="lb-label">Lectura Actual</div>
+      <div class="lb-val">${last.lectura.toLocaleString()}</div>
+      <div class="lb-sub">${formatDate(last.fecha)}</div>
+    </div>
+    <div class="lectura-box">
+      <div class="lb-label">Consumo Total</div>
+      <div class="lb-val green">${kwhFmt(consumoTotal)}</div>
+      <div class="lb-sub">kWh</div>
+    </div>
+  </div>
+
+  <div class="desglose">
+    <h3>Desglose por Tramos Tarifarios</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Tramo</th>
+          <th style="text-align:center">kWh</th>
+          <th style="text-align:right">Precio</th>
+          <th style="text-align:right">Subtotal</th>
+        </tr>
+      </thead>
+      <tbody>${desglose}</tbody>
+    </table>
+  </div>
+
+  <div class="total-box">
+    <div class="tl">Total ${cyc.closed ? 'a Pagar' : 'Estimado'}</div>
+    <div class="tv">$${costoTotal.toFixed(2)}</div>
+  </div>
+
+  <button class="print-btn" onclick="window.print()">🖨️ Imprimir / Guardar PDF</button>
+
+  <div class="footer">
+    Generado por Contador Eléctrico 2026 · ${fechaEmision}<br>
+    Este documento es un estimado basado en las lecturas registradas, no una factura oficial.
+  </div>
+</div>
+</body>
+</html>`;
+
+  const ventana = window.open('', '_blank');
+  ventana.document.write(html);
+  ventana.document.close();
+}
+
+// ══════════════════════════════════════════════
+// TABLA DEL CICLO (pestaña Mes)
+// ══════════════════════════════════════════════
+let viewIdx = null;
+
+async function changeCycle(dir) {
+  const { cycles } = await getData();
+  if (!cycles.length) return;
+  const cur = viewIdx === null ? cycles.length - 1 : viewIdx;
+  viewIdx = Math.max(0, Math.min(cycles.length - 1, cur + dir));
+  await renderCurrentMonthTable();
+}
+
+async function renderCurrentMonthTable() {
+  const { cycles } = await getData();
+  const tbody = $('table-mes'), tfoot = $('table-mes-foot');
+  tbody.innerHTML = ''; tfoot.innerHTML = '';
+
+  if (!cycles.length) {
+    $('month-title').textContent = '—';
+    $('month-period').textContent = '';
+    tbody.innerHTML = `<tr><td colspan="7" class="no-data" style="padding:20px">Sin lecturas todavía</td></tr>`;
+    $('m-consumo').textContent = '—'; $('m-gasto').textContent = '—';
+    $('mes-prediccion-wrap').innerHTML = '';
+    renderMesChart([], [], []);
+    return;
+  }
+  if (viewIdx === null || viewIdx >= cycles.length) viewIdx = cycles.length - 1;
+  const cyc = cycles[viewIdx];
+  const rd = cyc.readings;
+  const todayStr = toLocalDateStr(new Date());
+
+  $('month-title').textContent = cyc.label;
+  $('month-period').textContent = `${formatDate(cyc.start)} → ${formatDate(cyc.end)}` + (cyc.closed ? ' · cerrado' : ' · en curso (est.)');
+
+  if (rd.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7" class="no-data" style="padding:20px">Sin lecturas en este período</td></tr>`;
+    $('m-consumo').textContent = '—'; $('m-gasto').textContent = '—';
+    $('mes-prediccion-wrap').innerHTML = '';
+    renderMesChart([], [], []);
+    return;
+  }
+
+  // Costo por tramos (progresivo): el "$ Día" es el aporte marginal de ese día,
+  // así la suma de los días es exactamente el total del ciclo.
+  let cum = 0, costPrev = 0;
+  const endMonth = cyc.end.slice(0, 7);
+  for (let i = 0; i < rd.length; i++) {
+    const r = rd[i], prev = i > 0 ? rd[i - 1] : null;
+    let kwh = null, gap = 0, gastoDia = null, acum = null;
+    if (prev) {
+      kwh = r.lectura - prev.lectura;
+      gap = diffDays(prev.fecha, r.fecha);
+      cum += kwh;
+      acum = calcCost(cum);
+      gastoDia = acum - costPrev;
+      costPrev = acum;
+    }
+    const rDate = new Date(r.fecha + 'T12:00:00');
+    const isPrev = r.fecha.slice(0, 7) < endMonth;
+    const tag = r.fecha === cyc.start ? '<span class="row-tag inicio">inicio</span>'
+              : (cyc.closed && r.fecha === cyc.end) ? '<span class="row-tag cierre">cierre</span>' : '';
+    const tr = document.createElement('tr');
+    if (r.fecha === todayStr) tr.classList.add('today');
+    if (isPrev) tr.classList.add('prev-month');
+    const dateLabel = rDate.getDate() + (isPrev ? '<span style="color:var(--muted);font-size:9px"> ant</span>' : '') + tag;
+    tr.innerHTML = `
+      <td class="day-cell">${dateLabel}</td>
+      <td>${r.hora || '—'}</td>
+      <td class="kwh">${r.lectura.toLocaleString()}</td>
+      <td class="kwh">${kwh !== null ? kwhFmt(kwh) + ' kWh' + (gap > 1 ? `<div class="gap-tag">${gap} días</div>` : '') : '<span class="no-data">—</span>'}</td>
+      <td class="cost">${gastoDia !== null ? '$' + gastoDia.toFixed(2) : '<span class="no-data">—</span>'}</td>
+      <td class="total">${acum !== null ? '$' + acum.toFixed(2) : '<span class="no-data">—</span>'}</td>
+      <td><button class="del-btn" onclick="deleteReading('${r.fecha}')">✕</button></td>`;
+    tbody.appendChild(tr);
+  }
+
+  tfoot.innerHTML = `<tr><td colspan="3" style="text-align:left;padding:10px 12px">TOTAL CICLO</td><td class="kwh">${kwhFmt(cyc.kwh)} kWh</td><td class="cost">$${cyc.cost.toFixed(2)}</td><td></td><td></td></tr>`;
+  $('m-consumo').textContent = kwhFmt(cyc.kwh) + ' kWh';
+  $('m-gasto').textContent = '$' + cyc.cost.toFixed(2);
+
+  safe('grafica-mes', () => {
+    const s = dailySeries(rd);
+    renderMesChart(s.labels, s.values, s.est);
+  });
+
+  // ── Predicción (ciclo en curso) o resumen (ciclo cerrado) ──
+  const predWrap = $('mes-prediccion-wrap');
+  const promReal = cyc.days > 0 ? cyc.kwh / cyc.days : 0;
+  if (cyc.closed) {
+    predWrap.innerHTML = `
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">
+        <div class="cierre-stat" style="border:2px solid var(--accent)"><div class="cv" style="color:var(--accent)">${kwhFmt(cyc.kwh)} kWh</div><div class="cl">⚡ Consumo final</div></div>
+        <div class="cierre-stat" style="border:2px solid var(--accent2)"><div class="cv orange">$${cyc.cost.toFixed(2)}</div><div class="cl">💰 Costo final</div></div>
+      </div>
+      <div style="font-size:11px;color:var(--muted);text-align:center">Ciclo cerrado el <strong style="color:var(--text)">${formatDate(cyc.end)}</strong> · ${cyc.days} días · prom. <strong style="color:var(--text)">${promReal.toFixed(1)} kWh/día</strong></div>`;
+  } else if (cyc.days >= 2 && cyc.kwh > 0) {
+    const diasRest = Math.max(0, diffDays(cyc.last.fecha, cyc.end));
+    const proyKwh = cyc.kwh + promReal * diasRest;
+    const proyPesos = calcCost(Math.round(proyKwh));
+    const pct = Math.min(100, Math.round(cyc.kwh / proyKwh * 100));
+    predWrap.innerHTML = `
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">
+        <div class="cierre-stat" style="border:2px solid var(--accent)"><div class="cv" style="color:var(--accent)">${Math.round(proyKwh)} kWh</div><div class="cl">⚡ kWh proyectados</div></div>
+        <div class="cierre-stat" style="border:2px solid var(--accent2)"><div class="cv orange">$${proyPesos.toFixed(2)}</div><div class="cl">💰 Pesos proyectados</div></div>
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin-bottom:6px;display:flex;justify-content:space-between">
+        <span>Consumido hasta hoy: <strong style="color:var(--accent)">${kwhFmt(cyc.kwh)} kWh</strong></span>
+        <span>Prom: <strong style="color:var(--text)">${promReal.toFixed(1)} kWh/día</strong></span>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-label"><span>0 kWh</span><span>${Math.round(proyKwh)} kWh</span></div>
+        <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin-top:6px;text-align:center">${pct}% del consumo proyectado · ${diasRest} días hasta el cierre estimado</div>`;
+  } else {
+    predWrap.innerHTML = `<div style="text-align:center;color:var(--muted);font-size:12px;padding:10px 0">Se necesitan al menos 2 días con consumo para predecir</div>`;
+  }
+}
+
+async function deleteReading(fecha) {
+  if (!confirm(`¿Eliminar la lectura del ${formatDate(fecha)}?`)) return;
+  try {
+    await apiDelete('/api/lecturas/' + fecha);
+    invalidateCache();
+    showToast('Lectura eliminada');
+    await renderHome();
+    await renderCurrentMonthTable();
+  } catch (e) {
+    showToast('⚠️ ' + e.message, true, 4000);
+  }
+}
+
+// ══════════════════════════════════════════════
+// RESUMEN ANUAL (con selector de año)
+// ══════════════════════════════════════════════
+let resYear = null;
+
+async function changeYear(dir) {
+  const { cycles } = await getData();
+  const years = [...new Set(cycles.map(c => +c.end.slice(0, 4)))].sort();
+  if (!years.length) return;
+  const i = Math.max(0, Math.min(years.length - 1, years.indexOf(resYear) + dir));
+  resYear = years[i];
+  await renderResumen();
+}
+
+async function renderResumen() {
+  const { readings, cycles } = await getData();
+  const list = $('summary-list');
+  list.innerHTML = '';
+  const years = [...new Set(cycles.map(c => +c.end.slice(0, 4)))].sort();
+  if (!years.length) {
+    $('res-year').textContent = '—';
+    list.innerHTML = '<div class="summary-row"><span class="smes" style="color:var(--muted)">Sin datos todavía</span></div>';
+    $('resumen-nota').innerHTML = '';
+    safe('grafica-anual', () => renderAnualChart([], []));
+    renderTariffGrid(null, '');
+    return;
+  }
+  if (resYear === null || !years.includes(resYear)) resYear = years[years.length - 1];
+  $('res-year').textContent = resYear;
+
+  const yearLabels = [], yearKwh = [];
+  let grandKwh = 0, grandCost = 0, hayEnCurso = false;
+  for (let m = 1; m <= 12; m++) {
+    const cs = cycles.filter(c => c.end.startsWith(`${resYear}-${pad2(m)}`) && c.readings.length >= 2);
+    const hasData = cs.length > 0;
+    const kwh = cs.reduce((s, c) => s + c.kwh, 0);
+    const cost = cs.reduce((s, c) => s + c.cost, 0);
+    const enCurso = cs.some(c => !c.closed);
+    if (hasData) { grandKwh += kwh; grandCost += cost; }
+    if (enCurso) hayEnCurso = true;
+    yearLabels.push(MESES[m - 1].slice(0, 3));
+    yearKwh.push(hasData ? kwh : null);
+    const row = document.createElement('div');
+    row.className = 'summary-row';
+    row.innerHTML = `
+      <span class="smes">${MESES[m - 1]}${enCurso ? ' <span style="color:var(--accent2)">•</span>' : ''}</span>
+      <span class="skwh">${hasData ? kwhFmt(kwh) + ' kWh' : '<span style="color:var(--muted)">—</span>'}</span>
+      <span class="scost">${hasData ? '$' + cost.toFixed(2) : '<span style="color:var(--muted)">—</span>'}</span>`;
+    list.appendChild(row);
+  }
+  const totRow = document.createElement('div');
+  totRow.className = 'summary-row total-row';
+  totRow.innerHTML = `<span class="smes">TOTAL ${resYear}</span><span class="skwh">${grandKwh > 0 ? kwhFmt(grandKwh) + ' kWh' : '—'}</span><span class="scost">${grandCost > 0 ? '$' + grandCost.toFixed(2) : '—'}</span>`;
+  list.appendChild(totRow);
+
+  // Notas: ciclo en curso + control contra la lectura inicial
+  let nota = '';
+  if (hayEnCurso) nota += '<div><span style="color:var(--accent2)">•</span> Ciclo en curso (todavía no cerrado)</div>';
+  const ini = parseFloat(CFG.initialReading);
+  if (!isNaN(ini) && readings.length && readings[readings.length - 1].lectura >= ini) {
+    nota += `<div>Desde la lectura inicial (${ini.toLocaleString()}): <strong style="color:var(--accent)">${kwhFmt(readings[readings.length - 1].lectura - ini)} kWh</strong></div>`;
+  }
+  $('resumen-nota').innerHTML = nota;
+
+  safe('grafica-anual', () => renderAnualChart(yearLabels, yearKwh));
+  const ref = [...cycles].reverse().find(c => c.readings.length >= 2);
+  renderTariffGrid(ref ? ref.kwh : null, ref ? `Resaltado: ${ref.label} · ${kwhFmt(ref.kwh)} kWh${ref.closed ? '' : ' (en curso)'}` : '');
+}
+
+function renderTariffGrid(currentKwh, caption) {
+  const grid = $('tariff-grid');
+  grid.innerHTML = '';
+  $('tariff-caption').textContent = caption || '';
+  TARIFAS.forEach((t, i) => {
+    const div = document.createElement('div');
+    div.className = 'tariff-row';
+    if (currentKwh && currentKwh <= t.max && currentKwh > (TARIFAS[i - 1]?.max || 0)) div.classList.add('active-tier');
+    div.innerHTML = `<span class="tariff-range">${t.label}</span><span class="tariff-price">$${t.price.toFixed(2)}</span>`;
+    grid.appendChild(div);
+  });
+}
+
+// ══════════════════════════════════════════════
+// CONFIGURACIÓN
+// ══════════════════════════════════════════════
+function fillConfigForm() {
+  const sel = $('cfg-cycle-day');
+  if (![...sel.options].some(o => +o.value === CFG.cycleDay)) sel.add(new Option('Día ' + CFG.cycleDay, CFG.cycleDay));
+  sel.value = CFG.cycleDay;
+  $('cfg-initial').value = CFG.initialReading || '';
+  $('cfg-alerta').value = CFG.alertaPct;
+  $('cfg-proximo').value = CFG.proximo || '';
+  $('cfg-nombre').value = CFG.nombre || '';
+  $('cfg-nic').value = CFG.nic || '';
+}
+
+async function saveConfig() {
+  const cycleDay = parseInt($('cfg-cycle-day').value) || 28;
+  const initialReading = $('cfg-initial').value.trim();
+  const alertaPct = parseFloat($('cfg-alerta').value) || 30;
+  const proximoCierre = $('cfg-proximo').value || '';
+  const nombre = $('cfg-nombre').value.trim();
+  const nic = $('cfg-nic').value.trim();
+  try {
+    await apiPost('/api/config', { cycleDay, initialReading, alertaPct, proximoCierre, nombre, nic });
+    await loadConfig();
+    invalidateCache();
+    showToast('✓ Configuración guardada');
+    await renderHome();
+    await renderConfigExtras();
+  } catch (e) {
+    showToast('⚠️ ' + e.message, true, 4000);
+  }
+}
+
+function limpiarProximo() { $('cfg-proximo').value = ''; saveConfig(); }
+
+async function renderConfigExtras() {
+  const { cierres, cycles } = await getData();
+  const active = cycles[cycles.length - 1];
+  $('cfg-proximo-info').textContent = active
+    ? `Estimado actual: ${formatDate(active.end)} · ${CFG.proximo && CFG.proximo > active.start ? 'manual' : 'automático (día ' + CFG.cycleDay + ')'}`
+    : '';
+  const box = $('cierres-list');
+  box.innerHTML = '';
+  if (!cierres.length) {
+    box.innerHTML = '<div class="cfg-help">Todavía no hay cierres registrados.</div>';
+  } else {
+    [...cierres].sort().reverse().forEach(f => {
+      const row = document.createElement('div');
+      row.className = 'cierre-item';
+      row.innerHTML = `<span>${formatDate(f)}</span><button class="del-btn" onclick="deleteCierre('${f}')">✕</button>`;
+      box.appendChild(row);
+    });
+  }
+  cargarRespaldos();
+}
+
+async function cargarRespaldos() {
+  const el = $('respaldo-info');
+  try {
+    const lista = await apiGet('/api/respaldos');
+    el.textContent = lista.length ? `Respaldos guardados: ${lista.length} · último: ${lista[0]}` : 'Todavía no hay respaldos (se crean solos al guardar).';
+  } catch (e) { el.textContent = ''; }
+}
+
+async function respaldoAhora() {
+  try {
+    const r = await apiPost('/api/respaldo', {});
+    showToast('✓ Respaldo creado');
+    $('respaldo-info').textContent = 'Último respaldo: ' + r.archivo;
+  } catch (e) { showToast('⚠️ ' + e.message, true, 4000); }
+}
+
+async function importarJSON() {
+  const txt = $('import-json').value.trim();
+  if (!txt) { showToast('Pega el JSON primero', true); return; }
+  let parsed;
+  try { parsed = JSON.parse(txt); } catch (e) { showToast('JSON inválido', true); return; }
+  try {
+    const res = await apiPost('/api/importar', parsed);
+    invalidateCache();
+    await loadConfig();
+    showToast(`✓ ${res.importadas} lecturas · ${res.cierres} cierres`);
+    $('import-json').value = '';
+    await renderHome();
+    await renderCurrentMonthTable();
+    await renderConfigExtras();
+  } catch (e) {
+    showToast('Error al importar: ' + e.message, true, 4000);
+  }
+}
+
+// ══════════════════════════════════════════════
+// GRÁFICAS (Chart.js local; si falta, la app sigue funcionando)
+// ══════════════════════════════════════════════
+const chartCfg = {
+  responsive: true, maintainAspectRatio: false,
+  plugins: { legend: { display: false }, tooltip: { backgroundColor: '#ffffff', titleColor: '#1a6bbf', bodyColor: '#1a2436', borderColor: '#c8d8ea', borderWidth: 1 } },
+  scales: {
+    x: { grid: { color: 'rgba(26,107,191,.08)' }, ticks: { color: '#5a7a99', font: { family: 'monospace', size: 10 } } },
+    y: { grid: { color: 'rgba(26,107,191,.08)' }, ticks: { color: '#5a7a99', font: { family: 'monospace', size: 10 } } }
+  }
+};
+const COL = {
+  blue:   { fill: 'rgba(26,107,191,.35)', light: 'rgba(26,107,191,.12)', border: '#1a6bbf' },
+  orange: { fill: 'rgba(212,94,0,.35)',   light: 'rgba(212,94,0,.12)',   border: '#d45e00' },
+  green:  { fill: 'rgba(22,128,60,.35)',  light: 'rgba(22,128,60,.12)',  border: '#16803c' }
+};
+let chartDaily = null, chartMes = null, chartAnual = null;
+
+function chartDisponible(canvasId) {
+  const cv = $(canvasId), wrap = cv.parentElement;
+  let msg = wrap.querySelector('.chart-msg');
+  if (typeof Chart === 'undefined') {
+    cv.style.display = 'none';
+    if (!msg) {
+      msg = document.createElement('div');
+      msg.className = 'chart-msg';
+      msg.textContent = 'Gráfica no disponible: falta el archivo chart.umd.min.js junto a index.html.';
+      wrap.appendChild(msg);
+    }
+    return false;
+  }
+  cv.style.display = '';
+  if (msg) msg.remove();
+  return true;
+}
+
+function drawBar(id, holder, labels, values, col, est) {
+  if (!chartDisponible(id)) return null;
+  if (holder) holder.destroy();
+  const bg = values.map((v, i) => est && est[i] ? col.light : col.fill);
+  const options = {
+    ...chartCfg,
+    plugins: {
+      ...chartCfg.plugins,
+      tooltip: { ...chartCfg.plugins.tooltip, callbacks: { label: c => (est && est[c.dataIndex] ? '≈ ' : '') + c.parsed.y + ' kWh' } }
+    }
+  };
+  return new Chart($(id).getContext('2d'), { type: 'bar', data: { labels, datasets: [{ data: values, backgroundColor: bg, borderColor: col.border, borderWidth: 2, borderRadius: 4 }] }, options });
+}
+function nota(id, est) { const n = $(id); if (n) n.textContent = est && est.some(Boolean) ? 'Barras claras = promedio de días sin lectura' : ''; }
+
+function renderDailyChart(labels, values, est) {
+  try { chartDaily = drawBar('chart-daily', chartDaily, labels, values, COL.blue, est); nota('chart-daily-note', est); }
+  catch (e) { console.error('[chart-daily]', e); }
+}
+function renderMesChart(labels, values, est) {
+  try { chartMes = drawBar('chart-mes', chartMes, labels, values, COL.orange, est); nota('chart-mes-note', est); }
+  catch (e) { console.error('[chart-mes]', e); }
+}
+function renderAnualChart(labels, values) {
+  try { chartAnual = drawBar('chart-anual', chartAnual, labels, values.map(v => v === null ? 0 : v), COL.green, null); }
+  catch (e) { console.error('[chart-anual]', e); }
+}
+
+// ══════════════════════════════════════════════
+// UI
+// ══════════════════════════════════════════════
+async function showTab(tab, btn) {
+  document.querySelectorAll('section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  $('sec-' + tab).classList.add('active');
+  btn.classList.add('active');
+  try {
+    if (tab === 'home')    await renderHome();
+    if (tab === 'mes')     await renderCurrentMonthTable();
+    if (tab === 'resumen') await renderResumen();
+    if (tab === 'config')  { await loadConfig(); fillConfigForm(); await renderConfigExtras(); }
+  } catch (e) {
+    showToast('⚠️ ' + e.message, true, 4000);
+  }
+}
+
+let _toastT = null;
+function showToast(msg, isError = false, ms = 2500) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.className = isError ? 'error show' : 'show';
+  clearTimeout(_toastT);
+  _toastT = setTimeout(() => t.className = '', ms);
+}
+
+function updateClock() {
+  const now = new Date();
+  $('clock').textContent = pad2(now.getHours()) + ':' + pad2(now.getMinutes()) + ':' + pad2(now.getSeconds());
+}
+function setDefaults() {
+  const now = new Date();
+  $('inp-fecha').value = toLocalDateStr(now);
+  $('inp-hora').value = pad2(now.getHours()) + ':' + pad2(now.getMinutes());
+}
+
+
+// ══════════════════════════════════════════════
+// AYUDA
+// ══════════════════════════════════════════════
+function abrirAyuda() {
+  $('ayuda-buscar').value = '';
+  filtrarAyuda();
+  $('modal-ayuda').style.display = 'flex';
+  $('ayuda-cuerpo').scrollTop = 0;
+}
+function cerrarAyuda() { $('modal-ayuda').style.display = 'none'; }
+function normAyuda(s) { return (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+function filtrarAyuda() {
+  const q = normAyuda($('ayuda-buscar').value.trim());
+  let n = 0, ultimo = null;
+  document.querySelectorAll('#ayuda-cuerpo details').forEach(d => {
+    const ok = !q || normAyuda(d.dataset.t + ' ' + d.textContent).includes(q);
+    d.style.display = ok ? '' : 'none';
+    d.open = false;
+    if (ok) { n++; ultimo = d; }
+  });
+  if (q && n === 1) ultimo.open = true;
+  $('ayuda-vacio').style.display = n ? 'none' : 'block';
+}
+// Acordeón: solo un tema abierto a la vez; el abierto sube al inicio de la lista
+document.querySelectorAll('#ayuda-cuerpo details').forEach(d => {
+  d.addEventListener('toggle', () => {
+    if (!d.open) return;
+    document.querySelectorAll('#ayuda-cuerpo details').forEach(o => { if (o !== d) o.open = false; });
+    requestAnimationFrame(() => {
+      const c = $('ayuda-cuerpo');
+      c.scrollTo({ top: c.scrollTop + d.getBoundingClientRect().top - c.getBoundingClientRect().top, behavior: 'smooth' });
+    });
+  });
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'F1') { e.preventDefault(); abrirAyuda(); }
+  else if (e.key === 'Escape') cerrarAyuda();
+});
+
+// ══════════════════════════════════════════════
+// SERVICE WORKER
+// ══════════════════════════════════════════════
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
+// ══════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════
+setInterval(updateClock, 1000);
+updateClock();
+setDefaults();
+
+// Al volver a abrir la app (otro día, otra pestaña) se actualiza todo
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState !== 'visible') return;
+  try {
+    if (!$('inp-lectura').value) setDefaults();
+    invalidateCache();
+    await loadConfig();
+    await renderHome();
+  } catch (e) { /* sin servidor: se avisará al usar la app */ }
+});
+
+(async () => {
+  try {
+    await loadConfig();
+  } catch (e) {
+    showToast('⚠️ ' + e.message, true, 6000);
+    return;
+  }
+  try {
+    await renderHome();
+  } catch (e) {
+    console.error(e);
+    showToast('⚠️ Error al mostrar los datos: ' + e.message, true, 6000);
+  }
+})();
+</script>
+</body>
+</html>
